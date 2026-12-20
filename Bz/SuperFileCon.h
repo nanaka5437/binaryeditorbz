@@ -1060,7 +1060,7 @@ public:
     case CHUNK_FILE:
       {
         UINT64 dwFileStart = _TAMAFILECHUNK_GetRealStartAddr(pSrcFileChunk) + dwShift;
-        if(!_TAMAReadFileEx(&m_file, dst, dwFileStart, dwRemain))return 0;
+        if(FAILED(_TAMAReadFileEx(&m_file, dst, dwFileStart, dwRemain)))return 0;
         return dwRemain;
       }
     case CHUNK_MEM:
