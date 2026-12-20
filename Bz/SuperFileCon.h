@@ -368,9 +368,9 @@ COPYFF_ERR1:
           break;
         case CHUNK_MEM:
           {
-            if(fileChunk->dwStart < m_dwTotalSavedFile-1)
+            if(fileChunk->dwStart < m_dwTotalSavedFile)
             {
-              UINT64 dwShiftStart = m_dwTotalSavedFile-1;
+              UINT64 dwShiftStart = m_dwTotalSavedFile;
               UINT64 dwRestoreOffset = fileChunk->dwEnd;
               _FileMap_SplitPoint(dwShiftStart);
               fileChunk = _FileMap_LookUp(dwRestoreOffset);
@@ -438,7 +438,7 @@ COPYFF_ERR1:
           _TAMADataBuf_Release(dataChunk->dataMem);
           dataChunk->dataMem = NULL;
           dataChunk->dataType = CHUNK_FILE;
-          dataChunk->dataFileAddr = dwTargetNewStartFileAddr;
+          dataChunk->dataFileAddr = dwTargetNewStartFileAddr + (Ts - Ss);
           dataChunk->dwSize = dwMiddleSize;
           dataChunk->dwSkipOffset = 0;
           dataChunk->savingType = DC_DONE;
@@ -712,16 +712,16 @@ COPYFF_ERR1:
   }
   TAMADataChunk* _OldFileMap_Conv2TAMADataChunk(TAMAOLDFILECHUNK *pOldFileChunk, UINT64 *pNRemain, UINT64 dwStart)
   {
-    ATLASSERT(pOldFileChunk->dwStart <= dwStart && dwStart <= pOldFileChunk->dwEnd);
-    UINT64 dwSkip = dwStart - pOldFileChunk->dwStart;
     TAMADataChunk *dataChunk = NULL;
     if(pOldFileChunk==NULL)
     {
       ATLASSERT(FALSE);
       return NULL;
     }
+    ATLASSERT(pOldFileChunk->dwStart <= dwStart && dwStart <= pOldFileChunk->dwEnd);
+    UINT64 dwSkip = dwStart - pOldFileChunk->dwStart;
     ATLASSERT(pOldFileChunk->type == OF_FD || pOldFileChunk->type == OF_FF);
-    UINT64 nChunkSize = _TAMAOLDFILECHUNK_GetSize(pOldFileChunk);
+    UINT64 nChunkSize = _TAMAOLDFILECHUNK_GetSize(pOldFileChunk) - dwSkip;
     nChunkSize = min(nChunkSize, *pNRemain);
     switch(pOldFileChunk->type)
     {
@@ -804,12 +804,13 @@ COPYFF_ERR1:
 #ifdef TRACE_DATACHUNKS
     ATLTRACE("_TAMADATACHUNKS_Insert: 0x%08X\n", pInsertDataChunk);
 #endif
-    (*pNumDataChunks)++;
-    TAMADataChunk ** newDataChunks = (TAMADataChunk **)realloc(*pDataChunks, (*pNumDataChunks)*sizeof(TAMADataChunk *));
+    DWORD newCount = *pNumDataChunks + 1;
+    TAMADataChunk ** newDataChunks = (TAMADataChunk **)realloc(*pDataChunks, newCount*sizeof(TAMADataChunk *));
     if(newDataChunks==NULL)
     {
       return FALSE;
     }
+    *pNumDataChunks = newCount;
     *pDataChunks = newDataChunks;
     TAMADataChunk **pMoveStart = (*pDataChunks)+nInsertIndex;
     size_t nCopy = (*pNumDataChunks - nInsertIndex - 1)*sizeof(TAMADataChunk *);
@@ -1059,7 +1060,7 @@ public:
     case CHUNK_FILE:
       {
         UINT64 dwFileStart = _TAMAFILECHUNK_GetRealStartAddr(pSrcFileChunk) + dwShift;
-        if(FAILED(m_file.Seek(dwFileStart, FILE_BEGIN)) || FAILED(m_file.Read(dst, dwRemain)))return 0;
+        if(!_TAMAReadFileEx(&m_file, dst, dwFileStart, dwRemain))return 0;
         return dwRemain;
       }
     case CHUNK_MEM:
@@ -1342,7 +1343,7 @@ err_TAMAUndoRedoCreate:
   }
   _inline BOOL _Delete(UINT64 dwDelStart, UINT64 dwDelSize)
   {
-    if(/*!m_file.m_h ||*/ dwDelSize==0 || m_dwTotal < dwDelStart+dwDelSize)return FALSE;
+    if(/*!m_file.m_h ||*/ dwDelSize==0 || dwDelStart > m_dwTotal || dwDelSize > m_dwTotal - dwDelStart)return FALSE;
     ATLTRACE("SuperFileCon::Delete\n");
 #ifdef SFC_EASYDEBUG
     _EasyDebug_OutputOp3(SFCOP_DELETE, dwDelStart, dwDelSize);
@@ -1392,7 +1393,7 @@ err_TAMAUndoRedoCreate:
     {
       _HideNodes(m_redoIndex, m_savedIndex);
       //compacthiddennode (too fast) + change m_savedIndex
-      for(size_t i = m_savedIndex-1; i>=m_redoIndex; i--)
+      for(size_t i = m_savedIndex; i-- > m_redoIndex; )
       {
         TAMAUndoRedo *reverseUndo = _TAMAUndoRedo_ReverseCopy(m_undo[i]);
         if(reverseUndo==NULL)
@@ -1752,7 +1753,7 @@ public:
   size_t GetRemainCache(UINT64 dwStart)
   {
     UINT64 dwCacheEndPlus1 = m_dwCacheStart+m_dwCacheSize;
-    if(m_pCache && (dwStart >= m_dwCacheStart || dwStart <= dwCacheEndPlus1))
+    if(m_pCache && (dwStart >= m_dwCacheStart && dwStart <= dwCacheEndPlus1))
     {
       UINT64 dwRemain = dwCacheEndPlus1-dwStart;
       ATLASSERT(dwRemain<=SIZE_MAX);
