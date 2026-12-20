@@ -16,7 +16,7 @@ if (!$mt) { throw 'Windows SDK mt.exe not found.' }
 # Never include leftover files from another build.
 $out = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
 foreach ($platform in 'x64','Win32') {
-    & $msbuild "$repo/Bz/Bz.sln" /m:3 /v:minimal /p:Configuration=Release "/p:Platform=$platform"
+    & $msbuild "$repo/Bz/Bz.sln" /m:3 /v:minimal /p:Configuration=Release /p:UseCheckedInParsers=true "/p:Platform=$platform"
     if ($LASTEXITCODE) { throw "Build failed for $platform" }
 }
 & "$repo/tests/Test-ApplicationManifest.ps1" -MtPath $mt.FullName -Configurations Release
