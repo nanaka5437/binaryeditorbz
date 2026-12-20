@@ -61,11 +61,19 @@ public:
   {
     m_pFont = NULL;
     m_pVText = NULL;
-    //m_bResize = FALSE;
+    m_pScrnFont = NULL;
     m_bPrinting = FALSE;
+    m_nPage = 0;
+    m_cell.cx = m_cell.cy = 0;
+    m_ptCaret.x = m_ptCaret.y = 0;
     m_ptCaret2.x = m_ptCaret2.y = -1;
     m_bShowCaret2 = FALSE;
-    //m_bOnSize = FALSE;
+    m_bIns = FALSE;
+    m_xLoc = 0;
+    m_yLoc = 0;
+    m_colText = COLOR_WINDOWTEXT | SYSCOLOR;
+    m_colBk = COLOR_WINDOW | SYSCOLOR;
+    m_nText = 0;
     m_pFile = NULL;
     m_pStr = NULL;
     m_cTotalX = 0;
@@ -74,7 +82,7 @@ public:
   ~CTextView()
   {
     delete m_pFont;
-    delete m_pVText;
+    delete[] m_pVText;
   }
 
 public:
@@ -93,13 +101,13 @@ public:
   void OnSetFocus(CWindow wndOld)
   {
     InitCaret();
-    Invalidate(true);//”ñƒAƒNƒeƒBƒuƒEƒBƒ“ƒhƒE‚Ì‹[—ƒJƒŒƒbƒgÁ‹
+    Invalidate(true);//éã‚¢ã‚¯ãƒ†ã‚£ãƒ–ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã®æ“¬ä¼¼ã‚«ãƒ¬ãƒƒãƒˆæ¶ˆå»
   }
   void OnKillFocus(CWindow wndFocus)
   {
     HideCaret();
     HideCaret2();
-    Invalidate(true);//”ñƒAƒNƒeƒBƒuƒEƒBƒ“ƒhƒE‚Ì‹[—ƒJƒŒƒbƒg•`‰æ
+    Invalidate(true);//éã‚¢ã‚¯ãƒ†ã‚£ãƒ–ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã®æ“¬ä¼¼ã‚«ãƒ¬ãƒƒãƒˆæç”»
   }
   /*BOOL OnMouseWheel(UINT nFlags, short zDelta, WTL::CPoint pt)
   {
@@ -120,7 +128,7 @@ public:
 public:
 	//BOOL	m_bResize;
 protected:
-	//SIZE	m_cTotal;//ƒXƒNƒ[ƒ‹ƒTƒCƒY
+	//SIZE	m_cTotal;//ã‚¹ã‚¯ãƒ­ãƒ¼ãƒ«ã‚µã‚¤ã‚º
   long m_cTotalX;
 	/*SIZE	m_cView;*/
 	int		m_nPage;
@@ -134,7 +142,7 @@ protected:
   WTL::CFont*	m_pFont;
   WTL::CFontHandle m_pOldFont;
 	WTL::CFont*	m_pScrnFont;
-	//BOOL	m_bOnSize;		// ### 1.62 TRUE=ƒXƒNƒ[ƒ‹’²®’†
+	//BOOL	m_bOnSize;		// ### 1.62 TRUE=ã‚¹ã‚¯ãƒ­ãƒ¼ãƒ«èª¿æ•´ä¸­
 
 	int		m_xLoc;
   UINT64 m_yLoc;
@@ -145,7 +153,7 @@ protected:
 	WTL::CDCHandle	m_dc;
 public:
 	BOOL	m_bPrinting;	// ### 1.54
-	//BOOL IsPrinting() { return m_bPrinting != NULL; }‚È‚ñ‚©‹t‚È‹C‚ª‚·‚é
+	//BOOL IsPrinting() { return m_bPrinting != NULL; }ãªã‚“ã‹é€†ãªæ°—ãŒã™ã‚‹
 protected:
 
 	CAtlFile*	m_pFile;		// ### 1.63
@@ -166,7 +174,7 @@ protected:
 	//void SetScrollHome(POINT ptHome);
 	//void InitScrollBar();	// ### 1.62
 	//void SetTextSize(SIZE cTotal, int nPage);
-	void SetTextSize(long cTotalX, UINT64 cTotalY); // ### 1.63 ƒXƒNƒ[ƒ‹ƒTƒCƒY‚ğİ’è
+	void SetTextSize(long cTotalX, UINT64 cTotalY); // ### 1.63 ã‚¹ã‚¯ãƒ­ãƒ¼ãƒ«ã‚µã‚¤ã‚ºã‚’è¨­å®š
 
 public:
 	void OnChangeFont(HDC hDC = NULL);

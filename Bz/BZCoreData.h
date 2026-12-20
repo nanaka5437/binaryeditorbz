@@ -108,12 +108,12 @@ public:
   }
   CBZView* GetActiveBZView()
   {
-    if(m_arrView.GetSize()>0)return m_arrView[m_dwActive];
+    if(m_arrView.GetSize() > (int)m_dwActive)return m_arrView[m_dwActive];
     return NULL;
   }
   CBZDoc2* GetActiveBZDoc2()
   {
-    if(m_arrDoc.GetSize()>0)return m_arrDoc[m_dwActive];
+    if(m_arrDoc.GetSize() > (int)m_dwActive)return m_arrDoc[m_dwActive];
     return NULL;
   }
 

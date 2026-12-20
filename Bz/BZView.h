@@ -337,16 +337,23 @@ public:
       goto OnEditCopyDump_ERR2;
     }
     LPBYTE pMemTxt  = (LPBYTE)::GlobalLock(hMemTxt);
-    if(!hMemTxt)
+    if(!pMemTxt)
     {
-      goto OnEditCopyDump_ERR1;
+      goto OnEditCopyDump_ERR2;
     }
     memcpy(pMemTxt, str.GetBuffer(), dwSize);
     *(pMemTxt + dwSize) = '\0';
     ::GlobalUnlock(hMemTxt);
-    ::OpenClipboard(NULL);
+    if(!::OpenClipboard(m_hWnd))
+    {
+      goto OnEditCopyDump_ERR2;
+    }
     ::EmptyClipboard();
-    ::SetClipboardData(CF_TEXT, hMemTxt);
+    if(!::SetClipboardData(CF_TEXT, hMemTxt))
+    {
+      ::CloseClipboard();
+      goto OnEditCopyDump_ERR2;
+    }
     ::CloseClipboard();
     return;
     
@@ -422,7 +429,8 @@ public:
   void OnKillFocus(CWindow wndFocus)
   {
     ATLTRACE("------------------kill focus\n");
-		Invalidate(FALSE);
+    SetMsgHandled(FALSE);
+    Invalidate(FALSE);
   }
 
   void OnDropFiles(HDROP hDropInfo);
@@ -531,7 +539,7 @@ public:
       CBZView* pView1 = GetBrotherView();
       if(pView1)
       {
-       pView1->ScrollToPos(m_ptOffset.x, GetScrollPosU64V());
+       pView1->ScrollToPos(m_cellH ? (m_ptOffset.x / m_cellH) : 0, GetScrollPosU64V());
        // POINT pt = GetScrollPos();
        // pView1->ScrollToPos(pt);
         pView1->Invalidate();
@@ -553,7 +561,7 @@ public:
       CBZView* pView1 = GetBrotherView();
       if(pView1)
       {
-       pView1->ScrollToPos(m_ptOffset.x, GetScrollPosU64V());
+       pView1->ScrollToPos(m_cellH ? (m_ptOffset.x / m_cellH) : 0, GetScrollPosU64V());
         pView1->Invalidate();
         //pView1->OnVScroll(nSBCode, nPos, NULL);
         //		TRACE("OnVScroll: m_dwCaret=%d\n", m_dwCaret);
@@ -744,7 +752,7 @@ public:
   {
     UINT64 dwTotal = GetFileSize();
     UINT64 dwSize64 = (m_bBlock) ? BlockEnd()-(BlockBegin()&~(16-1)) : dwTotal;
-    UINT64 maxPage64 = dwSize64/16/ m_nPageLen + 1;
+    UINT64 maxPage64 = (m_nPageLen > 0) ? (dwSize64/16/ m_nPageLen + 1) : 1;
     m_maxPage = maxPage64<=0xFFffFFff ? (DWORD)maxPage64 : 0xFFffFFff;
     return m_maxPage;
   }

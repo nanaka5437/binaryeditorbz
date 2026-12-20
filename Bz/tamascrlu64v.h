@@ -122,7 +122,7 @@ public:
         dx = m_ptOffset.x/m_cellH - ptx;
         nScrollCode = SB_LINEUP;
       }
-      pT->DoScroll(SB_HORZ, nScrollCode, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, dx*m_cellH);
+      pT->DoScroll(SB_HORZ, nScrollCode, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, dx);
     }
   }
 
@@ -141,7 +141,7 @@ public:
     }
     if(dx!=0)
     {
-      pT->DoScroll(SB_HORZ, dx>0 ? SB_LINEDOWN : SB_LINEUP, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, abs((int)(dx*m_cellH)));
+      pT->DoScroll(SB_HORZ, dx>0 ? SB_LINEDOWN : SB_LINEUP, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, abs(dx));
     }
     //if(bScrl)
     //  ScrollClient(-dx, -dy);
@@ -183,10 +183,12 @@ public:
         m_step = 1;
         m_sizeAll.cy = (int)m_u64VMax;
       } else {
-        m_step = (DWORD)(m_u64VMax / (INT_MAX-(m_u64VMax>INT_MAX?2:0)));
-        if(m_u64VMax % (INT_MAX-1))m_step++;
+        UINT64 div = (UINT64)(INT_MAX - 2);
+        m_step = (DWORD)(m_u64VMax / div);
+        if(m_u64VMax % div)m_step++;
+        if(m_step == 0)m_step = 1;
         CalcScrolVMax();
-        (m_sizeAll.cy)+=(m_u64VMax>INT_MAX?2:0);
+        (m_sizeAll.cy)+=2;
       }
     }
     if(m_u64V > m_u64VMax)m_u64V = m_u64VMax;
@@ -318,7 +320,7 @@ public:
           ATLASSERT(FALSE);
           return;
         }
-        m_u64V = *pNewU64V;
+        m_u64V = (*pNewU64V > m_u64VMax) ? m_u64VMax : *pNewU64V;
         UpdateFromU64V();
         break;
       default:
@@ -362,7 +364,7 @@ public:
     else if(x < 0)x = 0;
     else if(x > xMax)x = xMax;
 
-    UINT64 yMaxVS = m_u64VMax - m_sizeClient.cy;
+    UINT64 yMaxVS = (m_u64VMax > (UINT64)m_sizeClient.cy) ? (m_u64VMax - (UINT64)m_sizeClient.cy) : 0;
     if(yVS > yMaxVS)yVS = yMaxVS;
 
     return (xOld!=x || yOldVS!=yVS);
@@ -391,25 +393,24 @@ public:
       pT->SetScrollInfo(SB_VERT, &si, TRUE);
     }
 
-    long x = m_ptOffset.x/m_cellH;
+    long x = m_ptOffset.x;
     UINT64 yVS = m_u64V;
     if(AdjustScrollOffsetU64V(x, yVS))
     {
-			if(yVS!=m_u64V)
+      if(yVS!=m_u64V)
       {
         ATLTRACE("OnSize y: %016I64X -> %016I64X\n", m_u64V, yVS);
         pT->DoScroll(SB_VERT, SB_UPDATEFROMPARAM, (int&)m_ptOffset.y, m_sizeAll.cy, m_sizePage.cy, m_sizeLine.cy, &yVS);
       }
-      if(x!=m_ptOffset.x/m_cellH) {
+      if(x!=m_ptOffset.x) {
         ATLTRACE("OnSize x: %ld -> %ld\n", m_ptOffset.x, x);
-        pT->ScrollWindowEx(x-m_ptOffset.x/m_cellH, 0, 0);
+        pT->ScrollWindowEx(m_ptOffset.x - x, 0, 0);
         {
           SCROLLINFO si = { sizeof(SCROLLINFO), SIF_POS };
           si.nPos = x;
           pT->SetScrollInfo(SB_HORZ, &si, FALSE);
         }
-        ATLASSERT(x*m_cellH >= 0);
-        m_ptOffset.x = x*m_cellH;
+        m_ptOffset.x = x;
       }
     }
 
