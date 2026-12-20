@@ -97,17 +97,19 @@
     <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)tools\Prepare-Wtl.ps1&quot;" />
   </Target>
   <Target Name="GeneratePaletteParser" BeforeTargets="ClCompile"
-          Inputs="$(MSBuildProjectFullPath);$(ProjectDir)CustomPalletParser.lemon;$(ProjectDir)CustomPallet.re;$(ProjectDir)tools\lemon.exe;$(ProjectDir)tools\lempar.c;$(ProjectDir)tools\re2c.exe"
+          Inputs="$(MSBuildProjectFullPath);$(ProjectDir)CustomPalletParser.lemon;$(ProjectDir)CustomPallet.re;$(ProjectDir)tools\lemon.exe;$(ProjectDir)tools\lempar.c;$(ProjectDir)tools\re2c.exe;$(ProjectDir)tools\Normalize-GeneratedSource.ps1"
           Outputs="$(ProjectDir)CustomPalletParser.c;$(ProjectDir)CustomPalletParser.h;$(ProjectDir)CustomPallet.cpp">
     <Exec WorkingDirectory="$(ProjectDir)" Command="&quot;$(ProjectDir)tools\lemon.exe&quot; CustomPalletParser.lemon" />
     <Exec WorkingDirectory="$(ProjectDir)" Command="&quot;$(ProjectDir)tools\re2c.exe&quot; --no-generation-date -i -o CustomPallet.cpp CustomPallet.re" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)tools\Normalize-GeneratedSource.ps1&quot; -Path &quot;$(ProjectDir)CustomPallet.cpp&quot;" />
     <Touch Files="$(ProjectDir)CustomPalletParser.c;$(ProjectDir)CustomPalletParser.h;$(ProjectDir)CustomPallet.cpp" />
   </Target>
   <Target Name="GeneratePortableConfigParser" BeforeTargets="ClCompile"
-          Inputs="$(MSBuildProjectFullPath);$(ProjectDir)portableCfgParser.lemon;$(ProjectDir)portableCfg.re;$(ProjectDir)tools\lemon.exe;$(ProjectDir)tools\lempar.c;$(ProjectDir)tools\re2c.exe"
+          Inputs="$(MSBuildProjectFullPath);$(ProjectDir)portableCfgParser.lemon;$(ProjectDir)portableCfg.re;$(ProjectDir)tools\lemon.exe;$(ProjectDir)tools\lempar.c;$(ProjectDir)tools\re2c.exe;$(ProjectDir)tools\Normalize-GeneratedSource.ps1"
           Outputs="$(ProjectDir)portableCfgParser.c;$(ProjectDir)portableCfgParser.h;$(ProjectDir)portableCfg.cpp">
     <Exec WorkingDirectory="$(ProjectDir)" Command="&quot;$(ProjectDir)tools\lemon.exe&quot; portableCfgParser.lemon" />
     <Exec WorkingDirectory="$(ProjectDir)" Command="&quot;$(ProjectDir)tools\re2c.exe&quot; --no-generation-date -i -o portableCfg.cpp portableCfg.re" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)tools\Normalize-GeneratedSource.ps1&quot; -Path &quot;$(ProjectDir)portableCfg.cpp&quot;" />
     <Touch Files="$(ProjectDir)portableCfgParser.c;$(ProjectDir)portableCfgParser.h;$(ProjectDir)portableCfg.cpp" />
   </Target>
 </Project>

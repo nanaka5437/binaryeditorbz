@@ -20,6 +20,7 @@ Decisions:
 - Use explicit Shift-JIS source/execution encoding to preserve existing Japanese text regardless of the system locale.
 - Keep tracked generated parser files as build inputs; regenerate them with the bundled tools when `.re`/`.lemon` files change. Run each parser before its scanner, for all four configurations, with quoted paths.
 - Suppress re2c's generation timestamp and use relative lemon input paths, so regenerated sources are reproducible and debug locations do not refer to the upstream author's machine.
+- Normalize re2c output to LF without decoding its Shift-JIS bytes. This prevents a clean checkout with `core.autocrlf=input` from showing generated scanners as modified after a build.
 - Remove the unbundled Visual Leak Detector include from Debug builds; the normal Visual Studio debugger and debug CRT remain available.
 - Remove obsolete ReleaseUPX and Template configurations; the supported configurations are Debug and Release.
 - Separate intermediate directories by project, platform and configuration to prevent resource/application output collisions.
@@ -40,6 +41,8 @@ VS 2026 `MSBuild.exe Bz\Bz.sln /m /p:Configuration=<configuration> /p:Platform=<
 | Win32 | Debug | Exit 0; application, resource DLL and zlib built |
 
 All four final build logs have zero errors and zero linker warnings. Existing compiler warnings remain, including signed/unsigned comparisons, narrowing conversions, unused variables and deprecated functions. They have not been hidden or treated as fixed by this migration.
+
+A fresh local clone also built Release/x64 successfully, including first-time WTL extraction and parser generation.
 
 `tests/zlib-smoke.c` was compiled and executed against each of the four newly built static libraries. All four tests passed the header/library version check and a 4096-byte compression/decompression round trip. To repeat one test from the matching VS 2026 native tools command prompt, create `work/` and run:
 
