@@ -4,11 +4,11 @@
 /* First off, code is included that follows the "include" declaration
 ** in the input grammar file. */
 #include <stdio.h>
-#line 25 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 25 "portableCfgParser.lemon"
 
 //#include "stdafx.h"
 #define assert ATLASSERT
-#line 12 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 12 "portableCfgParser.c"
 /* Next is all token values, in a form suitable for use by makeheaders.
 ** This section will be null unless lemon is run with the -m switch.
 */
@@ -397,30 +397,30 @@ static void yy_destructor(
     */
     case 14: /* colexpr */
 {
-#line 4 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 4 "portableCfgParser.lemon"
 delete (yypminor->yy56);
-#line 403 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 403 "portableCfgParser.c"
 }
       break;
     case 16: /* intexpr */
 {
-#line 8 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 8 "portableCfgParser.lemon"
 delete (yypminor->yy51);
-#line 410 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 410 "portableCfgParser.c"
 }
       break;
     case 18: /* strval */
 {
-#line 12 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 12 "portableCfgParser.lemon"
 delete (yypminor->yy9);
-#line 417 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 417 "portableCfgParser.c"
 }
       break;
     case 24: /* rectval */
 {
-#line 21 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 21 "portableCfgParser.lemon"
 free((yypminor->yy34));
-#line 424 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 424 "portableCfgParser.c"
 }
       break;
     default:  break;   /* If no destructor action specified: do nothing */
@@ -734,78 +734,78 @@ static void yy_reduce(
   **     break;
   */
       case 3: /* expr ::= inttype EQ intval */
-#line 41 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 41 "portableCfgParser.lemon"
 { SetIntOption(yymsp[-2].minor.yy37, yymsp[0].minor.yy4); }
-#line 740 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 740 "portableCfgParser.c"
         break;
       case 4: /* expr ::= strtype EQ strval */
-#line 42 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 42 "portableCfgParser.lemon"
 { if(yymsp[0].minor.yy9) { SetStrOption(yymsp[-2].minor.yy37, yymsp[0].minor.yy9); delete yymsp[0].minor.yy9; } }
-#line 745 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 745 "portableCfgParser.c"
         break;
       case 5: /* expr ::= colorarrtype EQ BR1 colexpr BR2 */
-#line 43 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 43 "portableCfgParser.lemon"
 { SetColorArrOption(yymsp[-4].minor.yy37, yymsp[-1].minor.yy56);delete yymsp[-1].minor.yy56; }
-#line 750 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 750 "portableCfgParser.c"
         break;
       case 6: /* expr ::= intarrtype EQ BR1 intexpr BR2 */
-#line 44 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 44 "portableCfgParser.lemon"
 { SetIntArrOption(yymsp[-4].minor.yy37, yymsp[-1].minor.yy51);delete yymsp[-1].minor.yy51; }
-#line 755 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 755 "portableCfgParser.c"
         break;
       case 7: /* expr ::= recttype EQ rectval */
-#line 45 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 45 "portableCfgParser.lemon"
 { SetRectOption(yymsp[-2].minor.yy37, yymsp[0].minor.yy34);free(yymsp[0].minor.yy34); }
-#line 760 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 760 "portableCfgParser.c"
         break;
       case 8: /* inttype ::= INTTYPE */
       case 9: /* strtype ::= STRTYPE */ yytestcase(yyruleno==9);
       case 10: /* colorarrtype ::= COLORARRTYPE */ yytestcase(yyruleno==10);
       case 11: /* intarrtype ::= INTARRTYPE */ yytestcase(yyruleno==11);
       case 12: /* recttype ::= RECTTYPE */ yytestcase(yyruleno==12);
-#line 47 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 47 "portableCfgParser.lemon"
 { yygotominor.yy37 = yymsp[0].minor.yy0.type; }
-#line 769 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 769 "portableCfgParser.c"
         break;
       case 13: /* colexpr ::= colexpr COMMA colexpr */
-#line 53 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 53 "portableCfgParser.lemon"
 { yygotominor.yy56 = new CAtlArray<COLORREF>(); yygotominor.yy56->Copy(*yymsp[-2].minor.yy56); yygotominor.yy56->Append(*yymsp[0].minor.yy56);delete yymsp[-2].minor.yy56;delete yymsp[0].minor.yy56; }
-#line 774 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 774 "portableCfgParser.c"
         break;
       case 14: /* colexpr ::= colval */
-#line 54 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 54 "portableCfgParser.lemon"
 { yygotominor.yy56 = new CAtlArray<COLORREF>(); yygotominor.yy56->Add(yymsp[0].minor.yy53); }
-#line 779 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 779 "portableCfgParser.c"
         break;
       case 15: /* colval ::= COLVAL */
-#line 55 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 55 "portableCfgParser.lemon"
 { yygotominor.yy53 = yymsp[0].minor.yy0.col; }
-#line 784 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 784 "portableCfgParser.c"
         break;
       case 16: /* intexpr ::= intexpr COMMA intexpr */
-#line 57 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 57 "portableCfgParser.lemon"
 { yygotominor.yy51 = new CAtlArray<int>(); yygotominor.yy51->Copy(*yymsp[-2].minor.yy51); yygotominor.yy51->Append(*yymsp[0].minor.yy51);delete yymsp[-2].minor.yy51;delete yymsp[0].minor.yy51; }
-#line 789 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 789 "portableCfgParser.c"
         break;
       case 17: /* intexpr ::= intval */
-#line 58 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 58 "portableCfgParser.lemon"
 { yygotominor.yy51 = new CAtlArray<int>(); yygotominor.yy51->Add(yymsp[0].minor.yy4); }
-#line 794 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 794 "portableCfgParser.c"
         break;
       case 18: /* intval ::= INTVAL */
-#line 59 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 59 "portableCfgParser.lemon"
 { yygotominor.yy4 = yymsp[0].minor.yy0.i; }
-#line 799 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 799 "portableCfgParser.c"
         break;
       case 19: /* strval ::= STRVAL */
-#line 61 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 61 "portableCfgParser.lemon"
 { yygotominor.yy9 = yymsp[0].minor.yy0.str; yymsp[0].minor.yy0.str = NULL; }
-#line 804 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 804 "portableCfgParser.c"
         break;
       case 20: /* rectval ::= BR1 intval COMMA intval COMMA intval COMMA intval BR2 */
-#line 63 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 63 "portableCfgParser.lemon"
 { yygotominor.yy34 = (int *)malloc(sizeof(int)*4); yygotominor.yy34[0] = yymsp[-7].minor.yy4; yygotominor.yy34[1] = yymsp[-5].minor.yy4; yygotominor.yy34[2] = yymsp[-3].minor.yy4; yygotominor.yy34[3] = yymsp[-1].minor.yy4; }
-#line 809 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 809 "portableCfgParser.c"
         break;
       default:
       /* (0) program ::= expr2 */ yytestcase(yyruleno==0);
@@ -870,10 +870,10 @@ static void yy_syntax_error(
 ){
   ParseARG_FETCH;
 #define TOKEN (yyminor.yy0)
-#line 30 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.lemon"
+#line 30 "portableCfgParser.lemon"
 
   ATLTRACE(_T("Syntax Error!\n"));
-#line 877 "C:\\Projects\\Bz_src\\Bz\\portableCfgParser.c"
+#line 877 "portableCfgParser.c"
   ParseARG_STORE; /* Suppress warning about unused %extra_argument variable */
 }
 

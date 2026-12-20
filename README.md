@@ -20,16 +20,32 @@
 | `Bz/NSIS/` | インストーラー定義 |
 | `MacOSX/` | macOS 版ソースと Xcode プロジェクト |
 | `HP/` | 元プロジェクトの画像・資料 |
+| `third_party/` | VS 2026 でビルドする zlib ソースと出典 |
+| `tests/` | zlib のバージョン一致・圧縮展開テスト |
 
-## ビルドについて
+## Visual Studio 2026 でのビルド
 
-元プロジェクトのビルド設定をそのまま保持しています。今回の移行では、アプリケーションのソースや依存ライブラリは変更していません。ビルドと動作は未検証です。
+必要なものは Visual Studio 2026 の C++ デスクトップ開発環境、MSVC v145、Windows 10/11 SDK、ATL/MFC です。
 
-Windows 向けの設定は `Bz/Bz.sln`、`Bz/CMakeLists.txt`、`appveyor.yml`、`GitlabCI.bat` などにあります。設定により Visual Studio のバージョンが異なり、古いツールセットを指定するプロジェクトもあります。ATL、WTL、zlib などの依存関係の設定が必要です。
+`Bz/Bz.sln` を開き、構成を `Release` または `Debug`、プラットフォームを `x64` または `Win32` にしてソリューションをビルドしてください。WTL は同梱アーカイブから自動展開し、元のスクロール修正を適用します。zlib 1.2.12 は同梱ソースから本体と同じ構成でビルドします。外部ライブラリのダウンロードは不要です。
 
-WTL のアーカイブ、zlib の静的ライブラリ、テスト用ライブラリ、コード生成ツールは、元から追跡されているビルド資材として保持しています。
+PowerShell からの例（リポジトリのルートで実行）:
 
-既存の CI 設定とバッチファイルは元プロジェクトの参考資料です。GitHub Actions の設定はありません。古い CI スクリプトにはツールのインストールや再起動を伴う処理があるため、内容を確認してから使用してください。
+```powershell
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vs = & $vswhere -latest -version '[18.0,19.0)' -products '*' -requires Microsoft.Component.MSBuild -property installationPath
+& "$vs\MSBuild\Current\Bin\MSBuild.exe" .\Bz\Bz.sln /m /p:Configuration=Release /p:Platform=x64 /p:MultiProcessorCompilation=true
+```
+
+出力先は `Bz/bin/<プラットフォーム>/<構成>/` です。x64 は `Bz64.exe` と `BZres_us64.dll`、Win32 は `Bz.exe` と `BZres_us.dll` を生成します。
+
+移行の理由、検証結果と制限は [VS 2026 移行記録](docs/vs2026-migration.md)、zlib の出典・ライセンスは [third_party/README.md](third_party/README.md) を参照してください。
+
+### 旧ビルド資材
+
+`Bz/CMakeLists.txt`、`appveyor.yml`、GitLab CI とそのバッチファイルは元プロジェクトの参考資料です。VS 2026 対応の検証対象は上記ソリューションです。旧スクリプトにはツールのインストールや再起動を伴う処理があります。
+
+既存の静的ライブラリ、テスト用ライブラリ、コード生成ツールは旧環境用の資材として保持しています。VS 2026 のソリューションは古い zlib バイナリを使用しません。GitHub Actions は未設定です。
 
 ## Git の運用
 

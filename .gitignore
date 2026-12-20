@@ -49,3 +49,7 @@ cmake_install.cmake
 !.env.example
 Thumbs.db
 Desktop.ini
+
+# VS 2026 outputs
+/Bz/bin/
+/Bz/obj/

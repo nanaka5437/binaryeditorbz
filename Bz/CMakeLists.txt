@@ -36,6 +36,7 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MT /Os /GF /GL")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MTd")
 
 target_link_libraries(Bz imagehlp.lib Winspool.lib)
+target_include_directories(Bz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/zlib-1.2.12)
 
 if(CMAKE_CL_64)
   target_link_libraries(Bz ${CMAKE_SOURCE_DIR}/zlib1212_64.lib)

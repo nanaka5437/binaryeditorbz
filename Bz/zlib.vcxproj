@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{94F43BE3-8300-4F37-A674-6AE0EF102E4B}</ProjectGuid>
+    <RootNamespace>zlib</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="VS2026.props" />
+  <PropertyGroup>
+    <TargetName>zlib</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\third_party\zlib-1.2.12\adler32.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\compress.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\crc32.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\deflate.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\gzclose.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\gzlib.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\gzread.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\gzwrite.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\infback.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\inffast.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\inflate.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\inftrees.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\trees.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\uncompr.c" />
+    <ClCompile Include="..\third_party\zlib-1.2.12\zutil.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

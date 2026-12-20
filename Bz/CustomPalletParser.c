@@ -4,11 +4,11 @@
 /* First off, code is included that follows the "include" declaration
 ** in the input grammar file. */
 #include <stdio.h>
-#line 23 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 23 "CustomPalletParser.lemon"
 
 //#include "stdafx.h"
 #define assert ATLASSERT
-#line 12 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 12 "CustomPalletParser.c"
 /* Next is all token values, in a form suitable for use by makeheaders.
 ** This section will be null unless lemon is run with the -m switch.
 */
@@ -397,30 +397,30 @@ static void yy_destructor(
     */
     case 13: /* colexpr */
 {
-#line 6 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 6 "CustomPalletParser.lemon"
 delete (yypminor->yy18);
-#line 403 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 403 "CustomPalletParser.c"
 }
       break;
     case 17: /* intexpr */
 {
-#line 12 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 12 "CustomPalletParser.lemon"
 delete (yypminor->yy39);
-#line 410 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 410 "CustomPalletParser.c"
 }
       break;
     case 19: /* expr2 */
 {
-#line 16 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 16 "CustomPalletParser.lemon"
 ReleasePalletCmdArr((yypminor->yy9));
-#line 417 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 417 "CustomPalletParser.c"
 }
       break;
     case 20: /* expr */
 {
-#line 19 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 19 "CustomPalletParser.lemon"
 ReleasePalletCmd((yypminor->yy14));
-#line 424 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 424 "CustomPalletParser.c"
 }
       break;
     default:  break;   /* If no destructor action specified: do nothing */
@@ -733,96 +733,96 @@ static void yy_reduce(
   **     break;
   */
       case 0: /* program ::= expr2 */
-#line 34 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 34 "CustomPalletParser.lemon"
 { ProcPalletCmdArr(yymsp[0].minor.yy9); ReleasePalletCmdArr(yymsp[0].minor.yy9); }
-#line 739 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 739 "CustomPalletParser.c"
         break;
       case 1: /* expr2 ::= expr2 expr */
-#line 36 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 36 "CustomPalletParser.lemon"
 { yygotominor.yy9 = yymsp[-1].minor.yy9; yygotominor.yy9->Add(yymsp[0].minor.yy14); }
-#line 744 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 744 "CustomPalletParser.c"
         break;
       case 2: /* expr2 ::= */
-#line 37 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 37 "CustomPalletParser.lemon"
 { yygotominor.yy9 = new CAtlArray<palletcmd_t>(); }
-#line 749 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 749 "CustomPalletParser.c"
         break;
       case 3: /* expr ::= intexpr colexpr */
-#line 39 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 39 "CustomPalletParser.lemon"
 { yygotominor.yy14.type = palletcmd_t::PCMD_COLORARR; yygotominor.yy14.iArr = yymsp[-1].minor.yy39; yygotominor.yy14.cArr = yymsp[0].minor.yy18; }
-#line 754 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 754 "CustomPalletParser.c"
         break;
       case 4: /* expr ::= TAG_BG EQ colval */
       case 5: /* expr ::= TAG_BG colval */ yytestcase(yyruleno==5);
-#line 40 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 40 "CustomPalletParser.lemon"
 { yygotominor.yy14.type = palletcmd_t::PCMD_BG; yygotominor.yy14.c = yymsp[0].minor.yy7; }
-#line 760 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 760 "CustomPalletParser.c"
         break;
       case 6: /* expr ::= TAG_DEFAULT colval */
       case 7: /* expr ::= TAG_DEFAULT EQ colval */ yytestcase(yyruleno==7);
-#line 42 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 42 "CustomPalletParser.lemon"
 { yygotominor.yy14.type = palletcmd_t::PCMD_DEF; yygotominor.yy14.c = yymsp[0].minor.yy7; }
-#line 766 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 766 "CustomPalletParser.c"
         break;
       case 8: /* colexpr ::= colexpr MINUS colval */
-#line 45 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 45 "CustomPalletParser.lemon"
 { yygotominor.yy18 = yymsp[-2].minor.yy18; yygotominor.yy18->Add(yymsp[0].minor.yy7); }
-#line 771 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 771 "CustomPalletParser.c"
         break;
       case 9: /* colexpr ::= colval */
-#line 46 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 46 "CustomPalletParser.lemon"
 { yygotominor.yy18 = new CAtlArray<color_t>(); yygotominor.yy18->Add(yymsp[0].minor.yy7); }
-#line 776 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 776 "CustomPalletParser.c"
         break;
       case 10: /* colval ::= rgbaval */
-#line 47 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 47 "CustomPalletParser.lemon"
 { yygotominor.yy7.type = color_t::RGBA; yygotominor.yy7.rgba = yymsp[0].minor.yy37; }
-#line 781 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 781 "CustomPalletParser.c"
         break;
       case 11: /* colval ::= hsvaval */
-#line 48 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 48 "CustomPalletParser.lemon"
 { yygotominor.yy7.type = color_t::HSVA; yygotominor.yy7.hsva = yymsp[0].minor.yy10; }
-#line 786 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 786 "CustomPalletParser.c"
         break;
       case 12: /* rgbaval ::= COLVAL */
-#line 49 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 49 "CustomPalletParser.lemon"
 { yygotominor.yy37 = yymsp[0].minor.yy0.col; }
-#line 791 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 791 "CustomPalletParser.c"
         break;
       case 13: /* intexpr ::= intexpr MINUS intval */
-#line 51 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 51 "CustomPalletParser.lemon"
 { yygotominor.yy39 = yymsp[-2].minor.yy39; yygotominor.yy39->Add(yymsp[0].minor.yy20); }
-#line 796 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 796 "CustomPalletParser.c"
         break;
       case 14: /* intexpr ::= intval */
-#line 52 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 52 "CustomPalletParser.lemon"
 { yygotominor.yy39 = new CAtlArray<int>(); yygotominor.yy39->Add(yymsp[0].minor.yy20); }
-#line 801 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 801 "CustomPalletParser.c"
         break;
       case 15: /* intval ::= INTVAL */
-#line 53 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 53 "CustomPalletParser.lemon"
 { yygotominor.yy20 = yymsp[0].minor.yy0.i; }
-#line 806 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 806 "CustomPalletParser.c"
         break;
       case 16: /* rgbaval ::= TAG_RGB BR3 INTVAL COMMA INTVAL COMMA INTVAL BR4 */
-#line 55 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 55 "CustomPalletParser.lemon"
 { yygotominor.yy37=SetRGB(yymsp[-5].minor.yy0.i, yymsp[-3].minor.yy0.i, yymsp[-1].minor.yy0.i); }
-#line 811 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 811 "CustomPalletParser.c"
         break;
       case 17: /* rgbaval ::= TAG_RGB BR3 INTVAL COMMA INTVAL COMMA INTVAL COMMA INTVAL BR4 */
-#line 56 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 56 "CustomPalletParser.lemon"
 { yygotominor.yy37=SetRGBA(yymsp[-7].minor.yy0.i, yymsp[-5].minor.yy0.i, yymsp[-3].minor.yy0.i, yymsp[-1].minor.yy0.i); }
-#line 816 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 816 "CustomPalletParser.c"
         break;
       case 18: /* hsvaval ::= TAG_HSV BR3 INTVAL COMMA INTVAL COMMA INTVAL BR4 */
-#line 57 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 57 "CustomPalletParser.lemon"
 { yygotominor.yy10=SetHSV(yymsp[-5].minor.yy0.i, yymsp[-3].minor.yy0.i, yymsp[-1].minor.yy0.i); }
-#line 821 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 821 "CustomPalletParser.c"
         break;
       case 19: /* hsvaval ::= TAG_HSV BR3 INTVAL COMMA INTVAL COMMA INTVAL COMMA INTVAL BR4 */
-#line 58 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 58 "CustomPalletParser.lemon"
 { yygotominor.yy10=SetHSVA(yymsp[-7].minor.yy0.i, yymsp[-5].minor.yy0.i, yymsp[-3].minor.yy0.i, yymsp[-1].minor.yy0.i); }
-#line 826 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 826 "CustomPalletParser.c"
         break;
       default:
         break;
@@ -884,10 +884,10 @@ static void yy_syntax_error(
 ){
   ParsePalletTxtARG_FETCH;
 #define TOKEN (yyminor.yy0)
-#line 28 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.lemon"
+#line 28 "CustomPalletParser.lemon"
 
   ATLTRACE(_T("Syntax Error!\n"));
-#line 891 "C:\\Projects\\Bz_src\\Bz\\CustomPalletParser.c"
+#line 891 "CustomPalletParser.c"
   ParsePalletTxtARG_STORE; /* Suppress warning about unused %extra_argument variable */
 }
 
