@@ -3,7 +3,6 @@ project (Bz)
 
 add_definitions(-D_UNICODE -DUNICODE)
 
-#find_package(ZLIB REQUIRED)
 
 #set(rc_flags "/l 0x411")
 #set(CMAKE_RC_FLAGS ${rc_flags})
@@ -36,13 +35,12 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MT /Os /GF /GL")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MTd")
 
 target_link_libraries(Bz imagehlp.lib Winspool.lib)
-target_include_directories(Bz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/zlib-1.2.12)
-
+set(BZ_ZLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/zlib-1.4")
+file(GLOB BZ_ZLIB_SOURCES "${BZ_ZLIB_DIR}/*.c")
+target_sources(Bz PRIVATE ${BZ_ZLIB_SOURCES})
+target_include_directories(Bz PRIVATE "${BZ_ZLIB_DIR}")
 if(CMAKE_CL_64)
-  target_link_libraries(Bz ${CMAKE_SOURCE_DIR}/zlib1212_64.lib)
   set_target_properties(Bz PROPERTIES OUTPUT_NAME "Bz64")
-else()
-  target_link_libraries(Bz ${CMAKE_SOURCE_DIR}/zlib1212.lib)
 endif()
 
 

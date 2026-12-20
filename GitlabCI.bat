@@ -15,32 +15,14 @@ dos2unix include\atlscrl.h
 patch -p1 -l --binary < ..\atlscrl.h.915321.patch
 unix2dos include\atlscrl.h
 cd ..
-curl -O https://zlib.net/zlib1212.zip
-7z x zlib1212.zip
-cd zlib-1.2.12
 md build
 cd build
-cmake -G "Visual Studio 16 2019" -A win32 -DBUILD_SHARED_LIBS=OFF -D CMAKE_C_FLAGS_RELEASE:STRING="/MT /Os /GF /GL" ..
+cmake -G "Visual Studio 16 2019" -A win32 -DBUILD_SHARED_LIBS=OFF  -D CMAKE_CXX_FLAGS_RELEASE:STRING="/MT /Os /GF /GL /I%cd%\..\WTL91_5321_Final\Include /I\"C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Tools\MSVC\14.29.30133\atlmfc\include\"" ..
 cmake --build . --config Release
-copy zconf.h ..
-cd ..
-cd ..
-md build
-cd build
-cmake -G "Visual Studio 16 2019" -A win32 -DZLIB_LIBRARY=%cd%\..\zlib-1.2.12\build\Release\zlibstatic.lib -DZLIB_INCLUDE_DIR=%cd%\..\zlib-1.2.12 -DBUILD_SHARED_LIBS=OFF  -D CMAKE_CXX_FLAGS_RELEASE:STRING="/MT /Os /GF /GL /I%cd%\..\WTL91_5321_Final\Include /I\"C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Tools\MSVC\14.29.30133\atlmfc\include\"" ..
-cmake --build . --config Release
-cd ..
-cd zlib-1.2.12
-md build64
-cd build64
-cmake -G "Visual Studio 16 2019" -A x64 -DBUILD_SHARED_LIBS=OFF -D CMAKE_C_FLAGS_RELEASE:STRING="/MT /Os /GF /GL" ..
-cmake --build . --config Release
-copy /Y zconf.h ..
-cd ..
 cd ..
 md build64
 cd build64
-cmake -G "Visual Studio 16 2019" -A x64 -DZLIB_LIBRARY=%cd%\..\zlib-1.2.12\build64\Release\zlibstatic.lib -DZLIB_INCLUDE_DIR=%cd%\..\zlib-1.2.12 -DBUILD_SHARED_LIBS=OFF  -D CMAKE_CXX_FLAGS_RELEASE:STRING="/MT /Os /GF /GL /I%cd%\..\WTL91_5321_Final\Include /I\"C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Tools\MSVC\14.29.30133\atlmfc\include\"" ..
+cmake -G "Visual Studio 16 2019" -A x64 -DBUILD_SHARED_LIBS=OFF  -D CMAKE_CXX_FLAGS_RELEASE:STRING="/MT /Os /GF /GL /I%cd%\..\WTL91_5321_Final\Include /I\"C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Tools\MSVC\14.29.30133\atlmfc\include\"" ..
 cmake --build . --config Release
 cd ..
 cd nsis

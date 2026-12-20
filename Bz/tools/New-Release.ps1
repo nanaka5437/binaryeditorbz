@@ -32,7 +32,7 @@ $checksums = foreach ($platform in 'x64','Win32') {
     Copy-Item -LiteralPath "$bin/Bz$suffix.exe","$bin/BZres_us$suffix.dll","$repo/Bz/bz.def",
         "$repo/Bz/ReadMe.txt","$repo/SPECIALTHANKS.txt" -Destination $app
     Copy-Item -LiteralPath "$repo/Bz/htm" -Destination $app -Recurse
-    Copy-Item -LiteralPath "$dark/LICENSE.md","$dark/LICENSE-MIT.md","$repo/third_party/zlib-1.2.12/zlib.h" -Destination $licenses
+    Copy-Item -LiteralPath "$dark/LICENSE.md","$dark/LICENSE-MIT.md","$repo/third_party/zlib-1.4/zlib.h","$repo/third_party/zlib-1.4/LICENSE" -Destination $licenses
     Copy-Item "$dark/docs/LICENSE-*.md" -Destination $licenses
     "PortableVersion = 2","ThemeMode = 2" | Set-Content "$app/EnablePortableMode.txt" -Encoding ascii
     $zip = "$out/$name.zip"

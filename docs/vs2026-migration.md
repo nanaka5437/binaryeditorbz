@@ -47,7 +47,7 @@ A fresh local clone also built Release/x64 successfully, including first-time WT
 `tests/zlib-smoke.c` was compiled and executed against each of the four newly built static libraries. All four tests passed the header/library version check and a 4096-byte compression/decompression round trip. To repeat one test from the matching VS 2026 native tools command prompt, create `work/` and run:
 
 ```bat
-cl /nologo /MT /Ithird_party\zlib-1.2.12 tests\zlib-smoke.c Bz\bin\x64\Release\zlib.lib /Fowork\zlib-smoke.obj /Fework\zlib-smoke.exe
+cl /nologo /MT /Ithird_party\zlib-1.4 tests\zlib-smoke.c Bz\bin\x64\Release\zlib.lib /Fowork\zlib-smoke.obj /Fework\zlib-smoke.exe
 work\zlib-smoke.exe
 ```
 

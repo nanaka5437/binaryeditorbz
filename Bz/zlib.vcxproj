@@ -29,21 +29,21 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\third_party\zlib-1.2.12\adler32.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\compress.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\crc32.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\deflate.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\gzclose.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\gzlib.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\gzread.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\gzwrite.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\infback.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\inffast.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\inflate.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\inftrees.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\trees.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\uncompr.c" />
-    <ClCompile Include="..\third_party\zlib-1.2.12\zutil.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\adler32.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\compress.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\crc32.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\deflate.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\gzclose.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\gzlib.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\gzread.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\gzwrite.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\infback.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\inffast.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\inflate.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\inftrees.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\trees.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\uncompr.c" />
+    <ClCompile Include="..\third_party\zlib-1.4\zutil.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
