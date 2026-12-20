@@ -31,7 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #define SYSCOLOR 0x80000000
 inline BOOL IsSystemColor(COLORREF rgb) { return (rgb & SYSCOLOR) != 0; }
-inline COLORREF GetSystemColor(COLORREF rgb) { return (IsSystemColor(rgb)) ? (COLORREF)::GetSysColor(rgb & ~SYSCOLOR) : rgb; }
+inline COLORREF GetSystemColor(COLORREF rgb) { return (IsSystemColor(rgb)) ? BZDarkMode::GetSysColor(rgb & ~SYSCOLOR) : rgb; }
 
 enum CharSet { CTYPE_ASCII = 0, CTYPE_SJIS, CTYPE_UNICODE, CTYPE_JIS, CTYPE_EUC, CTYPE_UTF8, CTYPE_EBCDIC, CTYPE_EPWING, CTYPE_COUNT, CTYPE_BINARY = -1 };
 enum TextColor{ TCOLOR_ADDRESS, TCOLOR_ADDRESS2, TCOLOR_TEXT, TCOLOR_SELECT, TCOLOR_MARK, TCOLOR_MISMATCH, TCOLOR_STRUCT, TCOLOR_MEMBER, TCOLOR_OVERBROTHER, TCOLOR_HORIZON, TCOLOR_ADDRESS3, TCOLOR_COUNT };
@@ -147,6 +147,7 @@ public:
     bMiniToolbar = GetProfileInt(key, _T("MiniToolbar"), TRUE);
     lastPalletName = GetProfileString(key, _T("lastPalletName"));
     lastSplitView = GetProfileInt(key, _T("LastSplitView"), 0);
+    nThemeMode = GetProfileInt(key, _T("ThemeMode"), BZTHEME_SYSTEM);
 
     CheckOptions();
    // key.Flush();
@@ -203,6 +204,7 @@ public:
 
     bMiniToolbar = TRUE;
     lastSplitView = 0;
+    nThemeMode = BZTHEME_SYSTEM;
   }
 
   void CheckOptions()
@@ -224,6 +226,11 @@ public:
       bStructView=false;
       bAnalyzerView=false;
     }
+
+    if(nThemeMode < BZTHEME_SYSTEM || nThemeMode > BZTHEME_DARK)
+    {
+      nThemeMode = BZTHEME_SYSTEM;
+    }
   }
 
   HRESULT WriteFileInt(CAtlFile &file, LPCSTR name, int val)
@@ -240,7 +247,7 @@ public:
     t.Replace(_T("\r"), _T("\\r"));
     t.Replace(_T("\n"), _T("\\n"));
     CStringA str;
-    //str.Format("%s = \"%s\"\n", name, CT2A(val, CP_UTF8)); //64ƒrƒbƒg”Å‚¾‚¯•¶š‰»‚¯‚·‚é‚Ì‚Å‹Ö~BUTF8‚ª‰»‚¯‚éB32ƒrƒbƒg”Å‚Í–â‘è–³‚¢
+    //str.Format("%s = \"%s\"\n", name, CT2A(val, CP_UTF8)); //64ãƒ“ãƒƒãƒˆç‰ˆã ã‘æ–‡å­—åŒ–ã‘ã™ã‚‹ã®ã§ç¦æ­¢ã€‚UTF8ãŒåŒ–ã‘ã‚‹ã€‚32ãƒ“ãƒƒãƒˆç‰ˆã¯å•é¡Œç„¡ã„
     str.Format("%s = \"", name);
     HRESULT hr = file.Write(((LPVOID)(LPCSTR)(str)), str.GetLength());
     if(FAILED(hr))return hr;
@@ -308,7 +315,7 @@ public:
     CAtlFile file;
     if(FAILED(file.Create(path, GENERIC_WRITE, 0, CREATE_ALWAYS)))return E_FAIL;
 
-    CStringA t = CW2A(_T("/* ‚±‚Ìƒtƒ@ƒCƒ‹‚ª‚ ‚é‚Æƒ|[ƒ^ƒuƒ‹ƒ‚[ƒh‚É‚È‚è‚Ü‚·Bİ’è‚Í‚±‚Ìƒtƒ@ƒCƒ‹‚Ö‘‚«‚¾‚³‚ê‚Ü‚·BƒŒƒWƒXƒgƒŠ‚É‚Í‘‚«‚Ü‚ê‚Ü‚¹‚ñB */\r\n\r\n"), CP_UTF8);
+    CStringA t = CW2A(_T("/* ã“ã®ãƒ•ã‚¡ã‚¤ãƒ«ãŒã‚ã‚‹ã¨ãƒãƒ¼ã‚¿ãƒ–ãƒ«ãƒ¢ãƒ¼ãƒ‰ã«ãªã‚Šã¾ã™ã€‚è¨­å®šã¯ã“ã®ãƒ•ã‚¡ã‚¤ãƒ«ã¸æ›¸ãã ã•ã‚Œã¾ã™ã€‚ãƒ¬ã‚¸ã‚¹ãƒˆãƒªã«ã¯æ›¸ãè¾¼ã¾ã‚Œã¾ã›ã‚“ã€‚ */\r\n\r\n"), CP_UTF8);
     file.Write( ((LPCVOID)(LPCSTR)t), t.GetLength());
     
     WriteFileInt(file, "PortableVersion", 1);
@@ -379,6 +386,7 @@ public:
     WriteFileInt(file, "MiniToolbar", bMiniToolbar);
     WriteFileString(file, "lastPalletName", lastPalletName);
     WriteFileInt(file, "LastSplitView", lastSplitView);
+    WriteFileInt(file, "ThemeMode", nThemeMode);
 
 
     file.Flush();
@@ -457,6 +465,7 @@ public:
     WriteProfileInt(key, _T("MiniToolbar"), bMiniToolbar);
     WriteProfileString(key, _T("lastPalletName"), lastPalletName);
     WriteProfileInt(key, _T("LastSplitView"), lastSplitView);
+    WriteProfileInt(key, _T("ThemeMode"), nThemeMode);
 
     key.Flush();
   }
@@ -515,6 +524,7 @@ public:
   CString lastPalletName;
 
   int lastSplitView;
+  int nThemeMode;
 
 public:
   CBZOptions() : m_bModified(FALSE), bPortableMode(FALSE) { }

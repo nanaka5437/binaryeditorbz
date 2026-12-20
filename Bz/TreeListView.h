@@ -751,16 +751,16 @@ public:
 
       // Sergey Solozhentsev provided better detection of selected/drop item
       // Among other things, we now support the TVS_SHOWSELALWAYS style properly.
-      m_clrSelection = ::GetSysColor(COLOR_HIGHLIGHT);
-      m_clrSelectionText = ::GetSysColor(COLOR_HIGHLIGHTTEXT);
+      m_clrSelection = BZDarkMode::GetSysColor(COLOR_HIGHLIGHT);
+      m_clrSelectionText = BZDarkMode::GetSysColor(COLOR_HIGHLIGHTTEXT);
       m_hSelItem = m_ctrlTree.GetDropHilightItem();
       if( m_hSelItem == NULL ) {
          HTREEITEM hSelItem = m_ctrlTree.GetSelectedItem();
          bool bFocus = (::GetFocus() == m_ctrlTree.m_hWnd);
          if( bFocus || (m_ctrlTree.GetStyle() & TVS_SHOWSELALWAYS) ) {
             if( !bFocus ) {
-               m_clrSelection = ::GetSysColor(COLOR_BTNFACE);
-               m_clrSelectionText = ::GetSysColor(COLOR_BTNTEXT);
+               m_clrSelection = BZDarkMode::GetSysColor(COLOR_BTNFACE);
+               m_clrSelectionText = BZDarkMode::GetSysColor(COLOR_BTNTEXT);
             }
             m_hSelItem = hSelItem;
          }
@@ -861,7 +861,7 @@ public:
          if( (iState & CDIS_FOCUS) != 0 && !il.IsNull() ) {
             RECT rcFocus = rcItem;
             rcFocus.left = 1;
-            dc.SetTextColor(::GetSysColor(COLOR_BTNTEXT));
+            dc.SetTextColor(BZDarkMode::GetSysColor(COLOR_BTNTEXT));
             dc.DrawFocusRect(&rcFocus);
          }
       }
@@ -935,7 +935,7 @@ public:
                   else
                   {
                      COLORREF clrBack = m_ctrlTree.GetBkColor();
-                     if( clrBack == CLR_NONE ) clrBack = ::GetSysColor(COLOR_WINDOW);
+                     if( clrBack == CLR_NONE ) clrBack = BZDarkMode::GetSysColor(COLOR_WINDOW);
                      if( ((*pVal)[0]->mask & TLVIF_COLOR) && ((*pVal)[0]->clrBack != CLR_NONE) )clrBack = (*pVal)[0]->clrBack;
                      dc.SetBkColor(clrBack);
                   }
@@ -944,7 +944,7 @@ public:
             else
             {
                COLORREF clrBack = m_ctrlTree.GetBkColor();
-               if( clrBack == CLR_NONE ) clrBack = ::GetSysColor(COLOR_WINDOW);
+               if( clrBack == CLR_NONE ) clrBack = BZDarkMode::GetSysColor(COLOR_WINDOW);
                dc.SetBkColor(bSelected ? m_clrSelection : clrBack);
                dc.SetTextColor(clrText);
             }

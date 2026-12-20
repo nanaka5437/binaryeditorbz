@@ -64,7 +64,10 @@ public:
 		COMMAND_ID_HANDLER_EX(IDCANCEL, OnCancel)
 		COMMAND_ID_HANDLER_EX(IDAPPLY, OnApply)
 		COMMAND_HANDLER_EX(IDC_PARTSLIST, LBN_SELCHANGE, OnSelchangePartslist)
+		MESSAGE_HANDLER_EX(WM_CTLCOLORDLG, OnCtlColorDlg)
 		MESSAGE_HANDLER_EX(WM_CTLCOLORSTATIC, OnCtlColor)
+		MESSAGE_HANDLER_EX(WM_CTLCOLORLISTBOX, OnCtlColorListbox)
+		MESSAGE_HANDLER_EX(WM_CTLCOLOREDIT, OnCtlColorEdit)
 		COMMAND_HANDLER_EX(IDC_TEXTCOLOR, CBN_SELENDOK, OnSelEndOkTextColor)
 		COMMAND_HANDLER_EX(IDC_BACKCOLOR, CBN_SELENDOK, OnSelEndOkBackColor)
 	END_MSG_MAP()
@@ -88,6 +91,8 @@ public:
 		m_cbTextColor.SubclassWindow(::GetDlgItem(m_hWnd, IDC_TEXTCOLOR));
 		m_cbBackColor.SubclassWindow(::GetDlgItem(m_hWnd, IDC_BACKCOLOR));
 		_OnSelchangePartslist();
+
+		BZDarkMode::ApplyToDialogNoCtlColor(m_hWnd);
 
 		return TRUE;
 	}
@@ -149,6 +154,35 @@ public:
 			return (LRESULT)hbr;
 		}
 
+		if(BZDarkMode::IsEnabled())
+		{
+			return BZDarkMode::OnCtlColorStatic((HDC)wParam, (HWND)lParam);
+		}
+
+		SetMsgHandled(FALSE);
+		return 0;
+	}
+
+	LRESULT OnCtlColorDlg(UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		if(BZDarkMode::IsEnabled())
+			return BZDarkMode::OnCtlColorDlg((HDC)wParam);
+		SetMsgHandled(FALSE);
+		return 0;
+	}
+
+	LRESULT OnCtlColorListbox(UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		if(BZDarkMode::IsEnabled())
+			return BZDarkMode::OnCtlColorListbox(wParam, lParam);
+		SetMsgHandled(FALSE);
+		return 0;
+	}
+
+	LRESULT OnCtlColorEdit(UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		if(BZDarkMode::IsEnabled())
+			return BZDarkMode::OnCtlColorCtrl((HDC)wParam);
 		SetMsgHandled(FALSE);
 		return 0;
 	}

@@ -82,11 +82,11 @@ void CMainFrame::OnUpdateViewBitmap()
 
 void CMainFrame::OnShowWindow(BOOL bShow, UINT nStatus)
 {
-  //if(bShow && m_nSplitView != ID_VIEW_SPLIT_V) {
-  //  CBZView *pBZView = GetActiveBZView();
-  //  if(pBZView)
-  //    pBZView->ResizeFrame();
-  //}
+  SetMsgHandled(FALSE);
+  if(bShow && BZDarkMode::IsEnabled())
+  {
+    ::DrawMenuBar(m_hWnd);
+  }
 }
 void CMainFrame::OnViewSubCursor(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
@@ -103,12 +103,10 @@ void CMainFrame::OnFileSaveDumpList(UINT uNotifyCode, int nID, CWindow wndCtl)
   CString sFileName = GetActiveBZDoc2()->GetFilePath();
   sFileName += _T(".lst");
 
-  WTL::CFileDialog dlg(FALSE, _T("*.lst"), sFileName, OFN_NOVALIDATE | OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT/*OFN_PATHMUSTEXIST*/
-    , _T("lst ÉtÉ@ÉCÉã (*.lst)\0*.lst\0\0"), m_hWnd);
-
-  if(dlg.DoModal() == IDOK){
+  WCHAR szOutPath[MAX_PATH] = {0};
+  if(BZDarkMode::SaveFileDialog(m_hWnd, L"lst", PathFindFileName(sFileName), L"lst \u30d5\u30a1\u30a4\u30eb (*.lst)", L"*.lst", szOutPath, MAX_PATH)){
     CAtlFile file;
-    if(SUCCEEDED(file.Create(dlg.m_szFileName, GENERIC_WRITE, 0, CREATE_ALWAYS)))
+    if(SUCCEEDED(file.Create(szOutPath, GENERIC_WRITE, 0, CREATE_ALWAYS)))
     {
       CBZView *pBZView = GetActiveBZView();
       if(pBZView)
@@ -291,8 +289,14 @@ void CMainFrame::OnToolsSetting(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
   BOOL bQWordAddr = options.bQWordAddr;
   BOOL bClearUndoRedoWhenSave = options.bClearUndoRedoWhenSave;
+  int nOldThemeMode = options.nThemeMode;
   CSettingDlg dlgSetting;
   dlgSetting.DoModal();
+  if(nOldThemeMode != options.nThemeMode)
+  {
+    BZDarkMode::SetThemeMode(options.nThemeMode);
+    ApplyThemeRefresh();
+  }
   if(bQWordAddr != options.bQWordAddr)
   {
     RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
@@ -323,6 +327,7 @@ void CMainFrame::_OnInitMenuPopup()
   OnUpdateViewSplitH();
   OnUpdateViewSplitV();
   OnUpdateLanguage();
+  OnUpdateThemeMode();
   OnUpdateEditReadOnlyOpen();
   {
     CBZCoreData *pCoreData = CBZCoreData::GetInstance();
@@ -423,7 +428,7 @@ void CMainFrame::OnViewSplit(UINT uNotifyCode, int nID, CWindow wndCtl)
 }
 void CMainFrame::_OnViewSplit(int nID)
 {
-  /* ç≈ëÂâªÇµÇƒÇ¢ÇÈÇ∆ç≈ëÂâªèÛë‘ÇÃÇ‹Ç‹ÉEÉBÉìÉhÉEÉTÉCÉYÇ™í≤êÆÇ≥ÇÍÇƒïœÇ»ÉEÉBÉìÉhÉEÅiç≈ëÂâªÇ≈Ç´Ç»Ç¢ÅïÉTÉCÉYïœçXïsâ¬ÅjÇ…Ç»Ç¡ÇƒÇµÇ‹Ç§ÉoÉOÇÃëŒçÙ */
+  /* ÊúÄÂ§ßÂåñ„Åó„Å¶„ÅÑ„Çã„Å®ÊúÄÂ§ßÂåñÁä∂ÊÖã„ÅÆ„Åæ„Åæ„Ç¶„Ç£„É≥„Éâ„Ç¶„Çµ„Ç§„Ç∫„ÅåË™øÊï¥„Åï„Çå„Å¶Â§â„Å™„Ç¶„Ç£„É≥„Éâ„Ç¶ÔºàÊúÄÂ§ßÂåñ„Åß„Åç„Å™„ÅÑÔºÜ„Çµ„Ç§„Ç∫Â§âÊõ¥‰∏çÂèØÔºâ„Å´„Å™„Å£„Å¶„Åó„Åæ„ÅÜ„Éê„Ç∞„ÅÆÂØæÁ≠ñ */
   options.nCmdShow=SW_SHOWNORMAL;
   ShowWindow(options.nCmdShow);
 
@@ -678,7 +683,7 @@ BOOL CMainFrame::ResetSplitter()
   CBZCoreData *pCoreData = CBZCoreData::GetInstance();
 	BOOL bSubView = (m_bBmpView || m_bStructView || m_bInspectView || m_bAnalyzerView);
 
-  ATLTRACE("ResetSplitter(): Split=%s, Bmp=%d, Strct=%d, Insp=%d, Ana=%d\n", m_nSplitView==0?"-":(m_nSplitView==ID_VIEW_SPLIT_H ? "ècï™äÑ":"â°ï™äÑ"), m_bBmpView, m_bStructView, m_bInspectView, m_bAnalyzerView);
+  ATLTRACE("ResetSplitter(): Split=%s, Bmp=%d, Strct=%d, Insp=%d, Ana=%d\n", m_nSplitView==0?"-":(m_nSplitView==ID_VIEW_SPLIT_H ? "Á∏¶ÂàÜÂâ≤":"Ê®™ÂàÜÂâ≤"), m_bBmpView, m_bStructView, m_bInspectView, m_bAnalyzerView);
 
   int paneCnt = 0;
   {
@@ -936,7 +941,7 @@ void CMainFrame::ResetWindowWidth()
   if(rFrame.Width() > rScreen.Width())rFrame.x2 = rFrame.x1 + rScreen.Width();
   MoveWindow(rFrame);
 
-  //äeÉrÉÖÅ[ÇÃÉTÉCÉYí≤êÆîzï™
+  //ÂêÑ„Éì„É•„Éº„ÅÆ„Çµ„Ç§„Ç∫Ë™øÊï¥ÈÖçÂàÜ
   if(bSubView || m_nSplitView)
   {
     if(bSubView && !m_nSplitView)
@@ -1020,6 +1025,104 @@ BOOL CMainFrame::OnKeyDownSearchbox(UINT nChar, UINT nRepCnt, UINT nFlags)
     break;
   }
   return FALSE;
+}
+
+void CMainFrame::OnThemeMode(UINT uNotifyCode, int nID, CWindow wndCtl)
+{
+  int nMode = nID - ID_THEME_SYSTEM;
+  if(nMode < BZTHEME_SYSTEM || nMode > BZTHEME_DARK)
+    nMode = BZTHEME_SYSTEM;
+  if(nMode != options.nThemeMode)
+  {
+    options.nThemeMode = nMode;
+    BZDarkMode::SetThemeMode(nMode);
+    ApplyThemeRefresh();
+  }
+}
+
+LRESULT CMainFrame::OnSettingChange(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+  if(BZDarkMode::HandleSettingChange(lParam))
+  {
+    ApplyThemeRefresh();
+  }
+  SetMsgHandled(FALSE);
+  return 0;
+}
+
+void CMainFrame::ApplyThemeRefresh()
+{
+  if(m_pWndSplitter != NULL)
+  {
+    m_pWndSplitter->InitBorderBrush();
+    m_pWndSplitter->Invalidate(TRUE);
+  }
+
+  CBZCoreData *pCoreData = CBZCoreData::GetInstance();
+  DWORD cntViews = pCoreData->GetCountBZView();
+  for(DWORD i = 0; i < cntViews; i++)
+  {
+    CBZView *pView = pCoreData->GetBZView(i);
+    if(pView && ::IsWindow(pView->m_hWnd))
+    {
+      BZDarkMode::ApplyToScrollWindow(pView->m_hWnd);
+      pView->Invalidate(TRUE);
+    }
+  }
+
+  DWORD cntSubViews = (DWORD)pCoreData->m_arrSubView.GetSize();
+  for(DWORD i = 0; i < cntSubViews; i++)
+  {
+    CBZSubView *pSub = pCoreData->GetSubView(i);
+    if(!pSub) continue;
+    if(CBZFormView *pForm = dynamic_cast<CBZFormView*>(pSub))
+    {
+      if(::IsWindow(pForm->m_hWnd))
+      {
+        BZDarkMode::RefreshWindowTheme(pForm->m_hWnd);
+        BZDarkMode::RefreshTreeListView(pForm->m_treeMember.m_hWnd, pForm->m_headerMember.m_hWnd);
+        pForm->Invalidate(TRUE);
+      }
+    }
+    else if(CBZInspectView *pIns = dynamic_cast<CBZInspectView*>(pSub))
+    {
+      if(::IsWindow(pIns->m_hWnd))
+      {
+        BZDarkMode::RefreshWindowTheme(pIns->m_hWnd);
+        pIns->Invalidate(TRUE);
+      }
+    }
+    else if(CBZAnalyzerView *pAna = dynamic_cast<CBZAnalyzerView*>(pSub))
+    {
+      if(::IsWindow(pAna->m_hWnd))
+      {
+        BZDarkMode::RefreshWindowTheme(pAna->m_hWnd);
+        pAna->Invalidate(TRUE);
+      }
+    }
+    else if(CBZBmpView2 *pBmp = dynamic_cast<CBZBmpView2*>(pSub))
+    {
+      if(::IsWindow(pBmp->m_hWnd))
+      {
+        BZDarkMode::ApplyToScrollWindow(pBmp->m_hWnd);
+        pBmp->Invalidate(TRUE);
+      }
+    }
+  }
+
+  DWORD cntMini = (DWORD)pCoreData->m_arrMiniToolbarView.GetSize();
+  for(DWORD i = 0; i < cntMini; i++)
+  {
+    CMiniToolbarView *pMini = pCoreData->GetMiniToolbar(i);
+    if(pMini && ::IsWindow(pMini->m_hWnd))
+    {
+      BZDarkMode::RefreshWindowTheme(pMini->m_hWnd);
+      pMini->Invalidate(TRUE);
+    }
+  }
+
+  BZDarkMode::UpdateToolbarIcons(m_mainToolbar.m_hWnd, _AtlBaseModule.GetResourceInstance(), IDR_MAINFRAME, 19, 17, &m_hImgToolbarNormal, &m_hImgToolbarDisabled);
+  BZDarkMode::RefreshMainFrame(m_hWnd, m_statusbar.m_hWnd);
 }
 
 

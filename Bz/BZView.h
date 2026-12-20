@@ -270,12 +270,15 @@ public:
   {
     LOGFONT logFont;
     m_pFont->GetLogFont(&logFont);
-    WTL::CFontDialog aFontDlg(&logFont, CF_SCREENFONTS | CF_FIXEDPITCHONLY | CF_NOVERTFONTS | CF_ANSIONLY); // ###1.5
-    int rDlg = aFontDlg.DoModal();
-    if(rDlg == IDOK) {
-      options.sFontName = aFontDlg.GetFaceName();
-      options.fFontStyle = aFontDlg.IsBold() + aFontDlg.IsItalic()*2;
-      options.nFontSize = aFontDlg.GetSize();
+    CHOOSEFONTW cf = {0};
+    cf.lStructSize = sizeof(cf);
+    cf.hwndOwner = m_hWnd;
+    cf.lpLogFont = &logFont;
+    cf.Flags = CF_SCREENFONTS | CF_FIXEDPITCHONLY | CF_NOVERTFONTS | CF_ANSIONLY | CF_INITTOLOGFONTSTRUCT;
+    if(BZDarkMode::ChooseFontDark(&cf, _AtlBaseModule.GetResourceInstance(), IDD_DARK_FONT_DIALOG)) {
+      options.sFontName = logFont.lfFaceName;
+      options.fFontStyle = (logFont.lfWeight >= FW_BOLD ? 1 : 0) + (logFont.lfItalic ? 2 : 0);
+      options.nFontSize = cf.iPointSize;
       ChangeFont(logFont);
       CBZView* pView = GetBrotherView();
       if(pView) pView->ChangeFont(logFont);
@@ -401,9 +404,9 @@ public:
   BOOL OnEraseBkgnd(WTL::CDCHandle dc)
   {
     COLORREF rgbBG = options.colors[TCOLOR_TEXT][1];
-    if(!IsSystemColor(rgbBG)) {
+    if(!IsSystemColor(rgbBG) || BZDarkMode::IsDarkMode()) {
       WTL::CBrush brushBG;
-      brushBG.CreateSolidBrush(rgbBG);
+      brushBG.CreateSolidBrush(GetSystemColor(rgbBG));
       WTL::CRect rcErase;
       dc.GetClipBox(rcErase);
       dc.FillRect(rcErase, brushBG);

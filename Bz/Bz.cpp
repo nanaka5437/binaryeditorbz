@@ -59,6 +59,11 @@ int Run(LPTSTR lpstrCmdLine = NULL, int nCmdShow = SW_SHOWDEFAULT)
 	}
 
 	wndMain.ShowWindow(nCmdShow);
+	wndMain.UpdateWindow();
+	if(BZDarkMode::IsEnabled())
+	{
+		::DrawMenuBar(wndMain.m_hWnd);
+	}
   
   CBZCoreData *pCoreData = CBZCoreData::GetInstance();
   int argc = 0;
@@ -121,6 +126,7 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lp
 	g_bFirstInstance = ::FindWindow(_T(BZ_CLASSNAME), NULL) == NULL;
 
 	options.Load();
+	BZDarkMode::Init(options.nThemeMode);
 #ifdef _WIN64
   if(options.bLanguage && (g_hInstDll = ::LoadLibrary(_T("BZres_us64.dll"))))
 #else
@@ -241,7 +247,7 @@ LPVOID ReadFile(LPCTSTR pPath, DWORD *length /* = NULL */, DWORD *lengthPlusSpac
     {
       CString sMsg;
       sMsg.Format(IDS_ERR_FILENOTFOUND, pPath);
-      MessageBox(NULL, sMsg, _T("ERROR"), MB_OK);
+      BZDarkMode::MessageBoxDark(NULL, sMsg, _T("ERROR"), MB_OK);
     }
 		return NULL;
 	}
@@ -294,21 +300,21 @@ CString GetErrorMessage() // ###1.60
 
 void ErrorMessageBox(HWND hWnd) // ###1.61
 {
-	MessageBox(hWnd, GetErrorMessage(), _T("ERROR"), MB_ICONHAND);
+	BZDarkMode::MessageBoxDark(hWnd, GetErrorMessage(), _T("ERROR"), MB_ICONHAND);
 }
 
 void ErrorResMessageBox(UINT nID, HWND hWnd)
 {
   CString msg;
   msg.LoadString(nID);
-  MessageBox(hWnd, msg, _T("ERROR"), MB_ICONHAND);
+  BZDarkMode::MessageBoxDark(hWnd, msg, _T("ERROR"), MB_ICONHAND);
 }
 
 void InfoResMessageBox(UINT nID, HWND hWnd)
 {
   CString msg;
   msg.LoadString(nID);
-  MessageBox(hWnd, msg, _T(""), MB_ICONINFORMATION);
+  BZDarkMode::MessageBoxDark(hWnd, msg, _T(""), MB_ICONINFORMATION);
 }
 
 CMainFrame* GetMainFrame()
@@ -324,9 +330,9 @@ BOOL PostMessage2MainFrame(UINT msg, WPARAM wp, LPARAM lp)
   return ::PostMessage(mainFrame->m_hWnd, msg, wp, lp);
 }
 
-//戻り値
-//全部一緒だと0xFFFFffff
-//違うところがあるとオフセットを返す
+//謌ｻ繧雁､
+//蜈ｨ驛ｨ荳邱偵□縺ｨ0xFFFFffff
+//驕輔≧縺ｨ縺薙ｍ縺後≠繧九→繧ｪ繝輔そ繝�繝医ｒ霑斐☆
 DWORD MemCompByte2(const BYTE *p1, const BYTE *p2, DWORD len)
 {
 	const BYTE *p3 = p1;

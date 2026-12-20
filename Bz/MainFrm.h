@@ -92,8 +92,9 @@ public:
     MSG_WM_DESTROY(OnDestroy)
     MSG_WM_SHOWWINDOW(OnShowWindow)
     MSG_WM_INITMENUPOPUP(OnInitMenuPopup)
-    //MSG_WM_SETMESSAGESTRING(WM_SETMESSAGESTRING, OnSetMessageString)MFC‚Ì“ÆŽ©ƒƒbƒZ[ƒW
+    //MSG_WM_SETMESSAGESTRING(WM_SETMESSAGESTRING, OnSetMessageString)MFCã®ç‹¬è‡ªãƒ¡ãƒƒã‚»ãƒ¼ã‚¸
     MSG_WM_SIZE(OnSize)
+    MESSAGE_HANDLER_EX(WM_SETTINGCHANGE, OnSettingChange)
 
     COMMAND_ID_HANDLER_EX(ID_APP_EXIT, OnFileExit)
     COMMAND_ID_HANDLER_EX(ID_JUMP_FIND, OnJumpFind)
@@ -116,6 +117,7 @@ public:
     COMMAND_ID_HANDLER_EX(ID_FILE_SAVE_DUMPLIST, OnFileSaveDumpList)
     //ON_COMMAND( ID_HELP_INDEX, OnHelpIndex )
     COMMAND_RANGE_HANDLER_EX(ID_LANG_JPN, ID_LANG_ENU, OnLanguage)
+    COMMAND_RANGE_HANDLER_EX(ID_THEME_SYSTEM, ID_THEME_DARK, OnThemeMode)
     COMMAND_ID_HANDLER_EX(ID_FILE_NEW,  OnFileNew)
     COMMAND_ID_HANDLER_EX(ID_FILE_OPEN, OnFileOpen)
     COMMAND_ID_HANDLER_EX(ID_FILE_SAVE, OnFileSave)
@@ -150,6 +152,9 @@ public:
     UPDATE_ELEMENT(ID_VIEW_SPLIT_V, UPDUI_MENUPOPUP | UPDUI_TOOLBAR)
     UPDATE_ELEMENT(ID_LANG_JPN, UPDUI_MENUPOPUP)
     UPDATE_ELEMENT(ID_LANG_ENU, UPDUI_MENUPOPUP)
+    UPDATE_ELEMENT(ID_THEME_SYSTEM, UPDUI_MENUPOPUP)
+    UPDATE_ELEMENT(ID_THEME_LIGHT, UPDUI_MENUPOPUP)
+    UPDATE_ELEMENT(ID_THEME_DARK, UPDUI_MENUPOPUP)
     UPDATE_ELEMENT(ID_EDIT_READONLY, UPDUI_MENUPOPUP | UPDUI_TOOLBAR)
     UPDATE_ELEMENT(ID_EDIT_READONLYOPEN, UPDUI_MENUPOPUP)
     UPDATE_ELEMENT(ID_EDIT_UNDO, UPDUI_MENUPOPUP)
@@ -170,6 +175,7 @@ public:
   void OnUpdateViewSplitH()     { UISetCheck(ID_VIEW_SPLIT_H, m_nSplitView == ID_VIEW_SPLIT_H);/*pCmdUI->Enable(!m_bBmpView && !m_bStructView);*/ }
   void OnUpdateViewSplitV()     { UISetCheck(ID_VIEW_SPLIT_V, m_nSplitView == ID_VIEW_SPLIT_V);/*pCmdUI->Enable(!m_bBmpView && !m_bStructView);*/ }
   void OnUpdateLanguage() { UISetRadioMenuItem(ID_LANG_JPN + options.bLanguage, ID_LANG_JPN, ID_LANG_ENU); }
+  void OnUpdateThemeMode() { UISetRadioMenuItem(ID_THEME_SYSTEM + options.nThemeMode, ID_THEME_SYSTEM, ID_THEME_DARK); }
   void OnUpdateEditReadOnlyOpen() { UISetCheck(ID_EDIT_READONLYOPEN, options.bReadOnlyOpen); }
   void OnUpdatePrintPreview() { UISetCheck(ID_FILE_PRINT_PREVIEW, m_bPrintPreview); }
   void _OnInitMenuPopup();
@@ -225,7 +231,7 @@ public:
       lf.lfCharSet = SHIFTJIS_CHARSET;
       lf.lfQuality = DEFAULT_QUALITY;
       lf.lfPitchAndFamily = VARIABLE_PITCH;
-      lstrcpyn(lf.lfFaceName, _T("‚l‚r ‚oƒSƒVƒbƒN"), LF_FACESIZE);
+      lstrcpyn(lf.lfFaceName, _T("ï¼­ï¼³ ï¼°ã‚´ã‚·ãƒƒã‚¯"), LF_FACESIZE);
       m_fontSearchCombo = lf.CreateFontIndirect();
 
       m_combo_toolbar.SetFont(m_fontSearchCombo);
@@ -267,6 +273,9 @@ public:
     pLoop->AddMessageFilter(this);
     pLoop->AddIdleHandler(this);
 
+    BZDarkMode::ApplyToMainFrame(m_hWnd, m_mainToolbar.m_hWnd, m_statusbar.m_hWnd);
+    BZDarkMode::UpdateToolbarIcons(m_mainToolbar.m_hWnd, _AtlBaseModule.GetResourceInstance(), IDR_MAINFRAME, 19, 17, &m_hImgToolbarNormal, &m_hImgToolbarDisabled);
+
     Invalidate();
 
     return 0;
@@ -275,6 +284,8 @@ public:
   void OnDestroy()
   {
     DestroyAllChildWnd();
+    if(m_hImgToolbarNormal) { ::ImageList_Destroy(m_hImgToolbarNormal); m_hImgToolbarNormal = NULL; }
+    if(m_hImgToolbarDisabled) { ::ImageList_Destroy(m_hImgToolbarDisabled); m_hImgToolbarDisabled = NULL; }
     WTL::CMessageLoop* pLoop = _Module.GetMessageLoop();
     pLoop->RemoveMessageFilter(this);
     pLoop->RemoveIdleHandler(this);
@@ -285,7 +296,7 @@ public:
   void OnSize(UINT nType, WTL::CSize size)
   {
     static UINT lastType = 0;
-		//SetMsgHandled(FALSE);
+    SetMsgHandled(FALSE);
 		if(nType != SIZE_MINIMIZED)
 		{
       UpdateLayout();
@@ -294,6 +305,10 @@ public:
     {
       ResetSplitter();
       ResetWindowWidth();
+    }
+    if(nType != SIZE_MINIMIZED && BZDarkMode::IsEnabled())
+    {
+      ::DrawMenuBar(m_hWnd);
     }
     lastType = nType;
   }
@@ -381,9 +396,12 @@ public:
       options.bLanguage = bLang;
       CString strMsg;
       strMsg.LoadString(IDS_CHANGE_LANGUAGE);
-      MessageBox(strMsg);
+      BZDarkMode::MessageBoxDark(m_hWnd, strMsg, _T("BZ"), MB_OK);
     }
   }
+  void OnThemeMode(UINT uNotifyCode, int nID, CWindow wndCtl);
+  LRESULT OnSettingChange(UINT uMsg, WPARAM wParam, LPARAM lParam);
+  void ApplyThemeRefresh();
   void OnFileNew (UINT uNotifyCode, int nID, CWindow wndCtl);
   void OnFileOpen(UINT /*uNotifyCode*/=0, int /*nID*/=0, CWindow /*wndCtl*/=NULL);
   void OnFileSave(UINT uNotifyCode, int nID, CWindow wndCtl);
@@ -410,6 +428,8 @@ public:
     m_bDisableStatusInfo = FALSE;
 
     m_bPrintPreview = FALSE;
+    m_hImgToolbarNormal = NULL;
+    m_hImgToolbarDisabled = NULL;
 
     m_printerCur.OpenDefaultPrinter();
     m_devmodeCur.CopyFromPrinter(m_printerCur);
@@ -466,6 +486,8 @@ public:
   BOOL m_bPrintPreview;
 
   WTL::CToolBarCtrl m_mainToolbar;
+  HIMAGELIST m_hImgToolbarNormal;
+  HIMAGELIST m_hImgToolbarDisabled;
   HWND m_hWndEditSearchbox;
   WTL::CMultiPaneStatusBarCtrl m_statusbar;
 

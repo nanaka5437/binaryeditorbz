@@ -123,6 +123,8 @@ public:
     lExStyle |= WS_EX_STATICEDGE;
     SetWindowLong(GWL_EXSTYLE, lExStyle);
 
+    BZDarkMode::ApplyToChildDialog(m_hWnd);
+
     ShowWindow(SW_SHOW);
 
     bInit = TRUE;

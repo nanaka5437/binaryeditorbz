@@ -33,12 +33,20 @@
     <ProjectReference Include="zlib.vcxproj">
       <Project>{94F43BE3-8300-4F37-A674-6AE0EF102E4B}</Project>
     </ProjectReference>
+    <ProjectReference Include="darkmodelib.vcxproj">
+      <Project>{C08C7F8C-C0BF-4AF8-A333-9948017B462B}</Project>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BZ.cpp" />
     <ClCompile Include="BZAnalyzerView.cpp" />
     <ClCompile Include="BZBmpVw2.cpp" />
     <ClCompile Include="BZCoreData.cpp" />
+    <ClCompile Include="BZDarkMode.cpp">
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\third_party\win32-darkmodelib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="BZDoc2.cpp" />
     <ClCompile Include="BZDpi.cpp" />
     <ClCompile Include="BZFormVw.cpp" />
@@ -76,6 +84,7 @@
     <ClInclude Include="BZAnalyzerView.h" />
     <ClInclude Include="BZBmpVw2.h" />
     <ClInclude Include="BZCoreData.h" />
+    <ClInclude Include="BZDarkMode.h" />
     <ClInclude Include="BZDoc2.h" />
     <ClInclude Include="BZDpi.h" />
     <ClInclude Include="BZFormVw.h" />

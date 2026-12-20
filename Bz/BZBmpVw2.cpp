@@ -283,6 +283,7 @@ void CBZBmpView2::OnInitialUpdate()
 
   if(m_tooltip.m_hWnd!=NULL)m_tooltip.DestroyWindow();
   m_tooltip.Create(m_hWnd, NULL, NULL, TTS_BALLOON|TTS_NOFADE|TTS_NOANIMATE|TTS_ALWAYSTIP);
+  BZDarkMode::ApplyToTooltip(m_tooltip.m_hWnd);
   m_tooltip.SetDelayTime(TTDT_RESHOW, 0);
   m_tooltip.SetDelayTime(TTDT_AUTOPOP, 0xffff);
   m_tooltip.SetDelayTime(TTDT_INITIAL, 0);

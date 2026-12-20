@@ -292,6 +292,9 @@ public:
     lExStyle |= WS_EX_STATICEDGE;
     SetWindowLong(GWL_EXSTYLE, lExStyle);
 
+    BZDarkMode::ApplyToChildDialog(m_hWnd);
+    BZDarkMode::ApplyToTreeListView(m_treeMember.m_hWnd, m_headerMember.m_hWnd);
+
     ShowWindow(SW_SHOW);
 
     return TRUE;

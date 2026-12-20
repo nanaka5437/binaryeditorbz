@@ -108,6 +108,8 @@ public:
     m_combo_encoding.AddString(_T("EPWING"));
     m_combo_encoding.SetCurSel(0);
 
+    BZDarkMode::ApplyToChildDialog(m_hWnd);
+
     return TRUE;
   }
 

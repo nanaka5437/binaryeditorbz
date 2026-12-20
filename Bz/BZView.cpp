@@ -283,7 +283,7 @@ void CBZView::OnJumpCompare(UINT uNotifyCode, int nID, CWindow wndCtl)
     pData1 = pDoc1->Cache(dwCurrent1);
     if(!pData0 || !pData1)
     {//ERR: Mapping failed
-      MessageBox(_T("File Mapping Error!"), _T("Error"), MB_OK);
+      BZDarkMode::MessageBoxDark(m_hWnd, _T("File Mapping Error!"), _T("Error"), MB_OK);
       return;
     }
     size_t dwRemain0 = m_pDoc->GetRemainCache(dwCurrent0);
@@ -534,6 +534,7 @@ int CBZView::OnCreate(LPCREATESTRUCT lpCreateStruct)
   LONG lExStyle = GetWindowLong(GWL_EXSTYLE);
   lExStyle |= WS_EX_STATICEDGE;
   SetWindowLong(GWL_EXSTYLE, lExStyle);
+  BZDarkMode::ApplyToScrollWindow(m_hWnd);
 
   WTL::CMessageLoop* pLoop = _Module.GetMessageLoop();
   // pLoop->AddIdleHandler(this);
@@ -793,7 +794,22 @@ void CBZView::PrePrintPage/*BeginPrintJob(HDC hDC)*/(UINT nPage, HDC hDC)
 
 void CBZView::SetColor(TextColor n)
 {
-	CTextView::SetColor(options.colors[n][0], options.colors[n][1]);
+	COLORREF colText = options.colors[n][0];
+	COLORREF colBk = options.colors[n][1];
+	if(BZDarkMode::IsDarkMode() && colText == colorsDefault[n][0])
+	{
+		switch(n)
+		{
+		case TCOLOR_ADDRESS3: colText = BZDarkMode::GetDarkerTextColor(); break;
+		case TCOLOR_MARK:
+		case TCOLOR_MEMBER: colText = RGB(0xFF, 0x6B, 0x6B); break;
+		case TCOLOR_MISMATCH:
+		case TCOLOR_STRUCT: colText = RGB(0x6C, 0xB4, 0xFF); break;
+		case TCOLOR_OVERBROTHER: colText = RGB(0x6C, 0xD4, 0x7A); break;
+		default: break;
+		}
+	}
+	CTextView::SetColor(colText, colBk);
 }
 
 void CBZView::SetHeaderColor()
@@ -1742,7 +1758,7 @@ BOOL CBZView::CalcHexa(LPCSTR sExp, int64_t& nResult)
     CString sMsg;
     CString expressionText(sExp);
     sMsg.Format(IDS_ERR_SYNTAX, static_cast<LPCTSTR>(expressionText));
-    MessageBox(sMsg, _T("ERROR"), MB_ICONHAND);
+    BZDarkMode::MessageBoxDark(m_hWnd, sMsg, _T("ERROR"), MB_ICONHAND);
     return FALSE;
 }
 int CBZView::ReadHexa(LPCSTR sHexa, LPBYTE& buffer)
@@ -1785,7 +1801,7 @@ void CBZView::CutOrCopy(CutMode mode)
     }
 		if(!m_pDoc->CopyToClipboard(dwPtr, dwSize))
     {
-      MessageBox(_T("コピー失敗しました"), _T("Error"));
+      BZDarkMode::MessageBoxDark(m_hWnd, _T("コピー失敗しました"), _T("Error"), MB_OK);
       if(mode==EDIT_CUT)
       {
         ATLASSERT(FALSE);

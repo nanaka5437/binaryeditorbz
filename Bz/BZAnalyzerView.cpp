@@ -32,7 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "BZDoc2.h"
 #include "zlib.h"
 #include "BZAnalyzerView.h"
-//#include "..\..\CFolderDialog\folderdlg.h"//atldlgs.h‚©‚çCFolderDialog‚¾‚¯Ø‚èŽæ‚Á‚½‚à‚ÌBshlobj.h‚Ìinclude, CFolderDialogImpl, CFolderDialog, ATL_NO_VTABLE‚ð__declspec(novtable)‚É•ÏX, ATLTRACE‚ðƒRƒƒ“ƒgƒAƒEƒg‚µ‚½‚à‚ÌB‘ã‚í‚è‚ÉWTL‚Ìatldlgs.h‚ðƒCƒ“ƒNƒ‹[ƒh‚µ‚Ä‚à—Ç‚¢BCPLŠ´õ‚·‚é‚Ì‚Å“¯«‚µ‚È‚¢B
+//#include "..\..\CFolderDialog\folderdlg.h"//atldlgs.hã‹ã‚‰CFolderDialogã ã‘åˆ‡ã‚Šå–ã£ãŸã‚‚ã®ã€‚shlobj.hã®include, CFolderDialogImpl, CFolderDialog, ATL_NO_VTABLEã‚’__declspec(novtable)ã«å¤‰æ›´, ATLTRACEã‚’ã‚³ãƒ¡ãƒ³ãƒˆã‚¢ã‚¦ãƒˆã—ãŸã‚‚ã®ã€‚ä»£ã‚ã‚Šã«WTLã®atldlgs.hã‚’ã‚¤ãƒ³ã‚¯ãƒ«ãƒ¼ãƒ‰ã—ã¦ã‚‚è‰¯ã„ã€‚CPLæ„ŸæŸ“ã™ã‚‹ã®ã§åŒæ¢±ã—ãªã„ã€‚
 
 
 // CBZAnalyzerView
@@ -131,7 +131,7 @@ HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAd
 
 	if(inflateInit(&z)!=Z_OK)
 	{
-		MessageBox(_T("inflateInit error"), _T("Error"), MB_OK);
+		BZDarkMode::MessageBoxDark(m_hWnd, _T("inflateInit error"), _T("Error"), MB_OK);
 		goto saveerr;
 	}
 
@@ -152,7 +152,7 @@ HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAd
       else dwReadSize = (DWORD)dwRemain64;
       if(!pDoc->Read(pInputBuf, nextOffset, dwReadSize))
 			{
-				MessageBox(_T("Read Error"), _T("ERROR"), MB_OK);
+				BZDarkMode::MessageBoxDark(m_hWnd, _T("Read Error"), _T("ERROR"), MB_OK);
 				goto saveerr3;
 			}
 			z.next_in = pInputBuf;
@@ -164,7 +164,7 @@ HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAd
 		{
 			if(fwrite(outbuf, 1, outbufsize, fp)!=outbufsize)
 			{
-				MessageBox(_T("fwrite error"), _T("Error"), MB_OK);
+				BZDarkMode::MessageBoxDark(m_hWnd, _T("fwrite error"), _T("Error"), MB_OK);
 				goto saveerr3;
 			}
 			z.next_out = outbuf;
@@ -179,7 +179,7 @@ HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAd
 		{
 			if(fwrite(outbuf, 1, nokori, fp)!=nokori)
 			{
-				MessageBox(_T("fwrite error2"), _T("Error"), MB_OK);
+				BZDarkMode::MessageBoxDark(m_hWnd, _T("fwrite error2"), _T("Error"), MB_OK);
 				goto saveerr3;
 			}
 		}

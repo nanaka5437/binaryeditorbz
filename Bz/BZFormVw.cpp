@@ -253,7 +253,7 @@ HRESULT CBZFormView::ParseMember(CStringA& member, int iTag, int iType, CString&
 	}
 	/*if(curPos4==-1)*/ return S_OK; //with array
 
-	// ‚Ü‚¾—v‘f‚ª‚ ‚é‚Ì‚Í‚¨‚©‚µ‚¢
+	// ã¾ã è¦ç´ ãŒã‚ã‚‹ã®ã¯ãŠã‹ã—ã„
 /*	errMsg.Format(_T("too many arg: %s"), member);
 	return E_FAIL;*/
 }
@@ -262,7 +262,7 @@ int SearchType(const char *type)
 	int i;
 	for(i=0; i<NUM_MEMBERS; i++)
   {
-		if(!strcmp(type, CStructMember::TYPESTR[i]))/*ˆê’v*/ return i;
+		if(!strcmp(type, CStructMember::TYPESTR[i]))/*ä¸€è‡´*/ return i;
   }
 	return i;
 }
@@ -372,7 +372,7 @@ Error:
   mes.LoadString(IDS_ERR_SYNTAX);
   CString msgFormat;
   msgFormat.Format(mes, errMsg);
-  MessageBox(msgFormat, _T("Error"), MB_OK);
+  BZDarkMode::MessageBoxDark(m_hWnd, msgFormat, _T("Error"), MB_OK);
 	return FALSE;	
 }
 

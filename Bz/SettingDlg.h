@@ -75,6 +75,7 @@ public:
 	BOOL OnInitDialog(CWindow wndFocus, LPARAM lInitParam)
 	{
 		DoDataExchange(DDX_LOAD);
+		BZDarkMode::ApplyToDialog(m_hWnd);
 		return TRUE;
 	}
 
@@ -139,6 +140,7 @@ public:
 	BOOL OnInitDialog(CWindow wndFocus, LPARAM lInitParam)
 	{
 		DoDataExchange(DDX_LOAD);
+		BZDarkMode::ApplyToDialog(m_hWnd);
 
 		return TRUE;
 	}

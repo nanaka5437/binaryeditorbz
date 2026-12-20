@@ -81,6 +81,8 @@ public:
     lExStyle |= WS_EX_STATICEDGE;
     SetWindowLong(GWL_EXSTYLE, lExStyle);
 
+    BZDarkMode::ApplyToScrollWindow(m_hWnd);
+
     return 0;
   }
 
@@ -102,6 +104,14 @@ public:
 
   BOOL OnEraseBkgnd(HDC hDC)
   {
+    if(BZDarkMode::IsDarkMode())
+    {
+      WTL::CDCHandle dc(hDC);
+      WTL::CRect rc;
+      GetClientRect(&rc);
+      dc.FillSolidRect(&rc, BZDarkMode::GetViewBackgroundColor());
+      return TRUE;
+    }
     return false;
   }
 

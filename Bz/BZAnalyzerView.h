@@ -105,6 +105,8 @@ public:
     lExStyle |= WS_EX_STATICEDGE;
     SetWindowLong(GWL_EXSTYLE, lExStyle);
 
+    BZDarkMode::ApplyToChildDialog(m_hWnd);
+
     ShowWindow(SW_SHOW);
 
 		return TRUE;
@@ -194,13 +196,13 @@ public:
   }
   void OnBnClickedAnalyzerSave(UINT uNotifyCode, int nID, CWindow wndCtl)
   {
-    WTL::CFolderDialog dlg(NULL, NULL, BIF_RETURNONLYFSDIRS | BIF_USENEWUI);
-    if(dlg.DoModal()==IDOK)
+    WCHAR szFolder[MAX_PATH] = {0};
+    if(BZDarkMode::BrowseFolderDialog(m_hWnd, szFolder, MAX_PATH))
     {
       int nItem = m_resultList.GetSelectedIndex();
       if(nItem==-1)
       {
-        MessageBox(_T("no selected"), _T("Error"), MB_OK);
+        BZDarkMode::MessageBoxDark(m_hWnd, _T("no selected"), _T("Error"), MB_OK);
         return;
       }
 
@@ -208,7 +210,7 @@ public:
       LPBYTE outbuf = (LPBYTE)malloc(outbufsize);
 
       TCHAR pathOutputDir[_MAX_PATH];
-      MakeExportDir(pathOutputDir, dlg.GetFolderPath());
+      MakeExportDir(pathOutputDir, szFolder);
       CAtlList<int> delList;
 
       while(nItem!=-1)
@@ -229,14 +231,14 @@ public:
   }
   void OnBnClickedAnalyzerSaveall(UINT uNotifyCode, int nID, CWindow wndCtl)
   {
-    WTL::CFolderDialog dlg(NULL, NULL, BIF_RETURNONLYFSDIRS | BIF_USENEWUI);
-    if(dlg.DoModal()==IDOK)
+    WCHAR szFolder[MAX_PATH] = {0};
+    if(BZDarkMode::BrowseFolderDialog(m_hWnd, szFolder, MAX_PATH))
     {
       unsigned int outbufsize = 1024000;
       LPBYTE outbuf = (LPBYTE)malloc(outbufsize);
 
       TCHAR pathOutputDir[_MAX_PATH];
-      MakeExportDir(pathOutputDir, dlg.GetFolderPath());
+      MakeExportDir(pathOutputDir, szFolder);
       CAtlList<int> delList;
 
       int itemcount = m_resultList.GetItemCount();

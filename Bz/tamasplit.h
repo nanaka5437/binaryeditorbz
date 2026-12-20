@@ -96,6 +96,13 @@ public:
 
   void InitBorderBrush()
   {
+    if(!m_borderBrush.IsNull())
+      m_borderBrush.DeleteObject();
+    if(BZDarkMode::IsDarkMode())
+    {
+      m_borderBrush.CreateSolidBrush(BZDarkMode::GetEdgeColor());
+      return;
+    }
     COLORREF rgb = GetSysColor(COLOR_BTNFACE);
     hsv_t hsv;
     rgb2hsv(rgb, &hsv);

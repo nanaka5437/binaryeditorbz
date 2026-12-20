@@ -7,6 +7,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BZres_us", "BZres_us.vcxpro
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "zlib", "zlib.vcxproj", "{94F43BE3-8300-4F37-A674-6AE0EF102E4B}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "darkmodelib", "darkmodelib.vcxproj", "{C08C7F8C-C0BF-4AF8-A333-9948017B462B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Win32 = Debug|Win32
@@ -23,6 +25,14 @@ Global
 		{94F43BE3-8300-4F37-A674-6AE0EF102E4B}.Release|Win32.Build.0 = Release|Win32
 		{94F43BE3-8300-4F37-A674-6AE0EF102E4B}.Release|x64.ActiveCfg = Release|x64
 		{94F43BE3-8300-4F37-A674-6AE0EF102E4B}.Release|x64.Build.0 = Release|x64
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Debug|Win32.ActiveCfg = Debug|Win32
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Debug|Win32.Build.0 = Debug|Win32
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Debug|x64.ActiveCfg = Debug|x64
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Debug|x64.Build.0 = Debug|x64
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Release|Win32.ActiveCfg = Release|Win32
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Release|Win32.Build.0 = Release|Win32
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Release|x64.ActiveCfg = Release|x64
+		{C08C7F8C-C0BF-4AF8-A333-9948017B462B}.Release|x64.Build.0 = Release|x64
 		{1DE442F2-3EC9-446A-98E5-039BA4311D46}.Debug|Win32.ActiveCfg = Debug|Win32
 		{1DE442F2-3EC9-446A-98E5-039BA4311D46}.Debug|Win32.Build.0 = Debug|Win32
 		{1DE442F2-3EC9-446A-98E5-039BA4311D46}.Debug|x64.ActiveCfg = Debug|x64

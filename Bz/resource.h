@@ -17,6 +17,7 @@
 #define IDD_INPUT                       144
 #define IDR_MENU_POPUP                  145
 #define IDD_MINITOOLBAR                 146
+#define IDD_DARK_FONT_DIALOG            147
 #define IDC_LIST_TAG                    1000
 #define IDC_TREE_MEMBER                 1001
 #define IDAPPLY                         1002
@@ -139,6 +140,9 @@
 #define ID_BMP                          32859
 #define ID_BMPVIEW_CUSTOMPALETTE_START  35000
 #define ID_BMPVIEW_CUSTOMPALETTE_END    35100
+#define ID_THEME_SYSTEM                 32860
+#define ID_THEME_LIGHT                  32861
+#define ID_THEME_DARK                   32862
 #define ID_INDICATOR_INFO               0xE710
 #define ID_INDICATOR_SIZE               0xE711
 #define ID_INDICATOR_CHAR               0xE712
@@ -166,8 +170,8 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
-#define _APS_NEXT_RESOURCE_VALUE        147
-#define _APS_NEXT_COMMAND_VALUE         32860
+#define _APS_NEXT_RESOURCE_VALUE        148
+#define _APS_NEXT_COMMAND_VALUE         32863
 #define _APS_NEXT_CONTROL_VALUE         1051
 #define _APS_NEXT_SYMED_VALUE           107
 #endif

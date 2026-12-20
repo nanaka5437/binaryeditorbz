@@ -37,9 +37,16 @@ public:
 	enum { IDD = IDD_ABOUTBOX };
 
 	BEGIN_MSG_MAP(CAboutDlg)
+		MSG_WM_INITDIALOG(OnInitDialog)
 		COMMAND_ID_HANDLER_EX(IDOK, OnOK)
 		COMMAND_ID_HANDLER_EX(IDCANCEL, OnCancel)
 	END_MSG_MAP()
+
+	BOOL OnInitDialog(CWindow wndFocus, LPARAM lInitParam)
+	{
+		BZDarkMode::ApplyToDialog(m_hWnd);
+		return TRUE;
+	}
 
 	void OnOK(UINT uNotifyCode, int nID, CWindow wndCtl)
 	{

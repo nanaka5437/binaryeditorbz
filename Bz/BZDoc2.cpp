@@ -1,4 +1,4 @@
-// BZDoc2.cpp : 実装ファイル
+// BZDoc2.cpp : 螳溯｣�繝輔ぃ繧､繝ｫ
 //
 
 #include "stdafx.h"
@@ -207,7 +207,7 @@ BOOL CBZDoc2::OpenDocument(LPCTSTR lpszPathName, HWND hWnd)
 //    ATLASSERT(FALSE);
     CString mes;
     mes.LoadString(AFX_IDP_INVALID_FILENAME);
-    MessageBox(hWnd, mes, lpszPathName, MB_OK);
+    BZDarkMode::MessageBoxDark(hWnd, mes, lpszPathName, MB_OK);
     if(pSFC)delete pSFC;
     return FALSE;
   }
@@ -233,7 +233,7 @@ BOOL CBZDoc2::AskSave(HWND hWnd)
     CString msgAskSave;
     CString docName = GetDocName();
     msgAskSave.FormatMessage(AFX_IDP_ASK_TO_SAVE, docName);
-    UINT nResult = ::MessageBox(hWnd, msgAskSave, docName, MB_YESNOCANCEL);
+    UINT nResult = BZDarkMode::MessageBoxDark(hWnd, msgAskSave, docName, MB_YESNOCANCEL);
     switch(nResult)
     {
     case IDYES:
@@ -264,12 +264,11 @@ BOOL CBZDoc2::OnFileOpen(LPCTSTR lpszPathName, HWND hWnd)
 
   if(lpszPathName==NULL)
   {
-    WTL::CFileDialog dlg(TRUE, _T("*"), NULL, OFN_NOVALIDATE
-      , _T("すべてのファイル (*)\0*\0\0"), hWnd);
-    if(dlg.DoModal() == IDOK)
+    WCHAR szFileName[MAX_PATH] = {0};
+    if(BZDarkMode::OpenFileDialog(hWnd, L"\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)", L"*.*", szFileName, MAX_PATH))
     {
       DeleteContents();
-      bRet = OpenDocument(dlg.m_szFileName, hWnd);
+      bRet = OpenDocument(szFileName, hWnd);
     } else return FALSE;
   } else {
     DeleteContents();
@@ -289,7 +288,7 @@ BOOL CBZDoc2::OnFileSave(HWND hWnd)
   //CWaitCursor wait;
   if(!m_pSFC)
   {
-    MessageBox(hWnd, _T("Save Error"), _T("Error"), MB_OK);
+    BZDarkMode::MessageBoxDark(hWnd, _T("Save Error"), _T("Error"), MB_OK);
     return FALSE;
   }
   BOOL bRet = FALSE;
@@ -297,34 +296,32 @@ BOOL CBZDoc2::OnFileSave(HWND hWnd)
   {
     bRet = m_pSFC->Save();
   } else {
-    WTL::CFileDialog dlg(FALSE, _T("*"), NULL, OFN_NOVALIDATE | OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT/*OFN_PATHMUSTEXIST*/
-      , _T("すべてのファイル (*)\0*\0\0"), hWnd);
-    if(dlg.DoModal() == IDOK && m_pSFC)bRet = m_pSFC->SaveAs(dlg.m_szFileName);
+    WCHAR szFileName[MAX_PATH] = {0};
+    if(BZDarkMode::SaveFileDialog(hWnd, NULL, NULL, L"\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)", L"*.*", szFileName, MAX_PATH) && m_pSFC)
+      bRet = m_pSFC->SaveAs(szFileName);
     else return FALSE;
   }
   if(!bRet)
   {
-    MessageBox(hWnd, _T("Save Error"), _T("Error"), MB_OK);
+    BZDarkMode::MessageBoxDark(hWnd, _T("Save Error"), _T("Error"), MB_OK);
     return FALSE;
   }
   return TRUE;
 }
 
-void CBZDoc2::OnFileSaveAs(HWND hWnd) //MFCからウィンドウを閉じる時にOnFileSaveAs()が呼び出される場合がある。仮実装
+void CBZDoc2::OnFileSaveAs(HWND hWnd) // MFC fallback
 {
   //CWaitCursor wait;
   if(!m_pSFC)
   {
-    MessageBox(hWnd, _T("SaveAs Error"), _T("Error"), MB_OK);
+    BZDarkMode::MessageBoxDark(hWnd, _T("SaveAs Error"), _T("Error"), MB_OK);
     return;
   }
-  WTL::CFileDialog dlg(FALSE, _T("*"), NULL, OFN_NOVALIDATE | OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT/*OFN_PATHMUSTEXIST*/
-    , _T("すべてのファイル (*)\0*\0\0"), hWnd);
-
-  if(dlg.DoModal() == IDOK){
-    if(!m_pSFC || !m_pSFC->SaveAs(dlg.m_szFileName))
+  WCHAR szFileName[MAX_PATH] = {0};
+  if(BZDarkMode::SaveFileDialog(hWnd, NULL, NULL, L"\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)", L"*.*", szFileName, MAX_PATH)){
+    if(!m_pSFC || !m_pSFC->SaveAs(szFileName))
     {
-      MessageBox(hWnd, _T("SaveAs Error"), _T("Error"), MB_OK);
+      BZDarkMode::MessageBoxDark(hWnd, _T("SaveAs Error"), _T("Error"), MB_OK);
       return;
     }
   }

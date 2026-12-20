@@ -99,7 +99,7 @@ public:
 	void _DrawItem(int iItem, HDC hdc, WTL::CRect &rcItem, BOOL bSelected)
 	{
 		WTL::CDCHandle dc(hdc);
-		dc.FillSolidRect(rcItem, RGB(255, 255, 255));
+		dc.FillSolidRect(rcItem, BZDarkMode::IsDarkMode() ? BZDarkMode::GetCtrlBackgroundColor() : RGB(255, 255, 255));
 
 		COLORREF rgb;
 		int mode = FALSE;
@@ -170,12 +170,23 @@ public:
 	{
 		int iSel = GetCurSel();
 		if(m_bOther && iSel == MAX_COLORS) {
-      WTL::CColorDialog dlgColor(m_rgbOther);
-			if(dlgColor.DoModal() == IDOK) {
-				m_rgbOther = dlgColor.GetColor();
+			static COLORREF s_custColors[16] = {
+				RGB(255,255,255), RGB(255,255,255), RGB(255,255,255), RGB(255,255,255),
+				RGB(255,255,255), RGB(255,255,255), RGB(255,255,255), RGB(255,255,255),
+				RGB(255,255,255), RGB(255,255,255), RGB(255,255,255), RGB(255,255,255),
+				RGB(255,255,255), RGB(255,255,255), RGB(255,255,255), RGB(255,255,255)
+			};
+			CHOOSECOLORW cc = {0};
+			cc.lStructSize = sizeof(cc);
+			cc.hwndOwner = GetParent();
+			cc.lpCustColors = s_custColors;
+			cc.rgbResult = m_rgbOther;
+			cc.Flags = CC_FULLOPEN | CC_RGBINIT;
+			if(BZDarkMode::ChooseColorDark(&cc)) {
+				m_rgbOther = cc.rgbResult;
 				Invalidate();
 			}
-			return dlgColor.GetColor();
+			return m_rgbOther;
 		}
 		if(iSel == MAX_COLORS + m_bOther) return m_rgbAuto;
 		return colors[iSel];

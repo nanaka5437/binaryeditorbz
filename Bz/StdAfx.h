@@ -4,11 +4,11 @@
 //
 #define FILE_MAPPING
 
-#define VC_EXTRALEAN		// Windows �w�b�_�[����g�p����Ă��Ȃ����������O���܂��B
+#define VC_EXTRALEAN		// Windows ヘッダーから使用されていない部分を除外します。
 #define WINVER 0x0501 //XP
 #define _WIN32_WINNT 0x0501 //XP
-#define _WIN32_WINDOWS 0x0410 // ����� Windows Me �܂��͂���ȍ~�̃o�[�W���������ɓK�؂Ȓl�ɕύX���Ă��������B
-#define _WIN32_IE 0x0600	// ����� IE �̑��̃o�[�W���������ɓK�؂Ȓl�ɕύX���Ă��������B
+#define _WIN32_WINDOWS 0x0410 // これを Windows Me またはそれ以降のバージョン向けに適切な値に変更してください。
+#define _WIN32_IE 0x0600	// これを IE の他のバージョン向けに適切な値に変更してください。
 
 #define ISOLATION_AWARE_ENABLED 1
 
@@ -41,6 +41,7 @@ extern WTL::CAppModule _Module;
 #include <atlscrl.h>
 #include <atlprint.h>
 
+#include "BZDarkMode.h"
 #include "TreeListView.h"
 
 #include <shlobj.h>
