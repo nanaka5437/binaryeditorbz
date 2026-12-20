@@ -101,7 +101,7 @@ COLORREF SetRGB(int r, int g, int b)
 COLORREF SetRGBA(int r, int g, int b, int a)
 {
   a = limitInt(a, 0, 255);
-  COLORREF c = SetRGB(r,g,b) | ((a & 0xFF)<<24);
+  COLORREF c = (SetRGB(r,g,b) & 0x00FFFFFF) | ((a & 0xFF)<<24);
   return c;
 }
 
@@ -213,7 +213,7 @@ color_t toRGBA(color_t c)
     hsv.hue = c.hsva.hue;
     hsv.saturation = c.hsva.saturation;
     hsv.value = c.hsva.value;
-    c.rgba = hsv2rgb(&hsv) & ((c.hsva.alpha)<<24);
+    c.rgba = hsv2rgb(&hsv) | ((c.hsva.alpha)<<24);
   }
   return c;
 }
@@ -225,7 +225,7 @@ RGBQUAD _RGBAInterpolation(color_t col1, color_t col2, double t)
   c3 = lerpAndLimitInt(c1 & 0xFF, c2 & 0xFF, t, 0, 255) & 0xFF;
   c3 |= (lerpAndLimitInt((c1&0xFF00)>>8, (c2&0xFF00)>>8, t, 0, 255) & 0xFF) << 8;
   c3 |= (lerpAndLimitInt((c1&0xFF0000)>>16, (c2&0xFF0000)>>16, t, 0, 255) & 0xFF) << 16;
-  DWORD a = (lerpAndLimitInt((c1&0xFF000000)>>16, (c2&0xFF000000)>>24, t, 0, 255) & 0xFF) << 24;
+  DWORD a = (lerpAndLimitInt((c1&0xFF000000)>>24, (c2&0xFF000000)>>24, t, 0, 255) & 0xFF) << 24;
   return COLORREF2RGBQUAD(c3|a);
 }
 
@@ -251,7 +251,7 @@ COLORREF alphaBlendCOLORREF(COLORREF c1, COLORREF c2)
   double a1 = GetAlpha(c1);
   double a2 = GetAlpha(c2);
   double a3 = a2 + (1.0-a2) * a1;
-  
+  if(a3 <= 0.0) return 0;
   double x1 = ((1.0-a2)*a1)/a3;
   double x2 = a2/a3;
   double r1 = c1 & 0xFF;
@@ -268,13 +268,13 @@ COLORREF alphaBlendCOLORREF(COLORREF c1, COLORREF c2)
 }
 RGBQUAD alphaBlendRGBQUAD(RGBQUAD c1, RGBQUAD c2)
 {
-  RGBQUAD n;
+  RGBQUAD n = {0};
   double a1 = c1.rgbReserved;
   a1/=255.0;
   double a2 = c2.rgbReserved;
   a2/=255.0;
   double a3 = a2 + (1.0-a2) * a1;
-  
+  if(a3 <= 0.0) return n;
   double x1 = ((1.0-a2)*a1)/a3;
   double x2 = a2/a3;
   double r1 = c1.rgbRed;
@@ -320,8 +320,8 @@ void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t
   {
     double t = i-idx1;
     if(0<t)t /= m;
-    if(bRGB)pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _RGBAInterpolation(col1, col2, t));
-    else pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _HSVAInterpolation(col1, col2, t));
+    if(bRGB)pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _RGBAInterpolation(c1, c2, t));
+    else pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _HSVAInterpolation(c1, c2, t));
   }
 }
 

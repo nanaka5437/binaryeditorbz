@@ -73,8 +73,12 @@ CString CStructMember::GetValText(CBZView *pView)
       sVal.Format(_T("%f"), *((float*)&val));
       break;
     case 9://double
-      qval = pView->GetValue64(pView->m_dwCaret + m_ofs);
-      sVal.Format(_T("%f"), qval);
+      {
+        qval = pView->GetValue64(pView->m_dwCaret + m_ofs);
+        double dval = 0.0;
+        memcpy(&dval, &qval, sizeof(dval));
+        sVal.Format(_T("%f"), dval);
+      }
       break;
     case 1: // byte(unsigned char)
     case 4: // word(unsigned short)
@@ -246,7 +250,7 @@ HRESULT CBZFormView::ParseMember(CStringA& member, int iTag, int iType, CString&
 	{
 		if(atoi(arrayNum)==0)
 		{
-			errMsg.Format(_T("Wrong array: %s"), member);
+			errMsg.Format(_T("Wrong array: %s"), (LPCTSTR)CA2T(member));
 			return E_FAIL;//wrong number or member[0]
 		}
 		m_tag[iTag].m_member[iMember].m_len *= atoi(arrayNum);
@@ -277,7 +281,7 @@ HRESULT CBZFormView::ParseMemberLine(CStringA& memberline, int iTag, CString& er
 	int iType = SearchType(type);
 	if(iType == NUM_MEMBERS || type.GetLength()==0 || members.GetLength()==0)
 	{
-		errMsg.Format(_T("Wrong line: %s"), memberline);
+		errMsg.Format(_T("Wrong line: %s"), (LPCTSTR)CA2T(memberline));
 		return E_FAIL;
 	}
 
@@ -326,7 +330,8 @@ BOOL CBZFormView::InitStructList()
 					errMsg = _T("'{' not found. struct AAA { <-------");
 					goto Error;
 				}
-				p+=2;
+				p++;
+				if (*p == '\0') p++;
 				char *pEnd = (char *)_mbsstr((UCHAR*)p, (UCHAR*)"}");
 				if(pEnd==NULL)
 				{

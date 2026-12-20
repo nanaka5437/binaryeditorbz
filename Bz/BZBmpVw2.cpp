@@ -133,11 +133,11 @@ void CBZBmpView2::OnMouseMove(UINT nFlags, WTL::CPoint point)
         {
           pView->MoveCaretTo(currentAddress);
         } else if(options.bAddressTooltip) {
-          TCHAR tmp[22];
+          TCHAR tmp[48];
 #ifdef _DEBUG
-          wsprintf(tmp, _T("0x%016I64X, %d"), currentAddress, point.y);
+          _stprintf_s(tmp, _countof(tmp), _T("0x%016I64X, %d"), currentAddress, point.y);
 #else
-          wsprintf(tmp, _T("0x%016I64X"), currentAddress);
+          _stprintf_s(tmp, _countof(tmp), _T("0x%016I64X"), currentAddress);
 #endif
           WTL::CToolInfo toolinfo(TTF_SUBCLASS|TTF_TRANSPARENT, m_hWnd, 0, 0, tmp);
           m_tooltip.UpdateTipText(toolinfo);
@@ -208,7 +208,7 @@ HRESULT CBZBmpView2::LoadTxtPallet256(DWORD *pRGB, LPCTSTR path)
   ATLTRACE("ParseTerminate\n", type);
   ParsePalletTxt(pParser, 0, s.val);
   ParsePalletTxtFree(pParser, free);
-  delete pFile;
+  delete[] pFile;
 
   options.lastPalletName=PathFindFileName(path);
 
@@ -296,7 +296,10 @@ void CBZBmpView2::DoPaint(WTL::CDCHandle dc)
 {
   WTL::CRect rClipOrig;
   dc.GetClipBox(rClipOrig);
-  dc.FillSolidRect(rClipOrig, g_bgBmpView & 0xFFFFFF);
+  COLORREF clrBg = (g_bgBmpView == 0xFFFFFFFF && BZDarkMode::IsDarkMode())
+    ? BZDarkMode::GetViewBackgroundColor()
+    : (g_bgBmpView & 0xFFFFFF);
+  dc.FillSolidRect(rClipOrig, clrBg);
 
   if(!bEnable)return;
 
