@@ -328,7 +328,7 @@ public:
     CStringA t = CW2A(_T("/* このファイルがあるとポータブルモードになります。設定はこのファイルへ書きだされます。レジストリには書き込まれません。 */\r\n\r\n"), CP_UTF8);
     file.Write( ((LPCVOID)(LPCSTR)t), t.GetLength());
     
-    WriteFileInt(file, "PortableVersion", 1);
+    WriteFileInt(file, "PortableVersion", 2);
     WriteFileInt(file, "CharSet", charset);
     WriteFileInt(file, "AutoDetect", bAutoDetect);
     WriteFileInt(file, "ByteOrder", bByteOrder);

@@ -32,10 +32,23 @@ namespace
     return themeMode;
   }
 
-  void ApplyThemeConfig(int themeMode)
+  bool g_highContrast = false;
+
+  bool IsHighContrast()
+  {
+    HIGHCONTRASTW hc{};
+    hc.cbSize = sizeof(hc);
+    if (!::SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(hc), &hc, 0))
+      return g_highContrast;
+    return (hc.dwFlags & HCF_HIGHCONTRASTON) != 0;
+  }
+
+  void ApplyThemeConfig(int themeMode, bool highContrast)
   {
     g_themeMode = NormalizeThemeMode(themeMode);
-    switch (g_themeMode)
+    g_highContrast = highContrast;
+    // Preserve the selected mode so we can restore it when high contrast ends.
+    switch (highContrast ? BZTHEME_LIGHT : g_themeMode)
     {
       case BZTHEME_LIGHT:
         dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
@@ -58,12 +71,12 @@ namespace BZDarkMode
   void Init(int themeMode)
   {
     dmlib::initDarkMode();
-    ApplyThemeConfig(themeMode);
+    ApplyThemeConfig(themeMode, IsHighContrast());
   }
 
   void SetThemeMode(int themeMode)
   {
-    ApplyThemeConfig(themeMode);
+    ApplyThemeConfig(themeMode, IsHighContrast());
   }
 
   int GetThemeMode()
@@ -83,29 +96,12 @@ namespace BZDarkMode
 
   bool HandleSettingChange(LPARAM lParam)
   {
-    if (g_themeMode != BZTHEME_SYSTEM)
-    {
+    const bool highContrast = IsHighContrast();
+    const bool handled = g_themeMode == BZTHEME_SYSTEM && dmlib::handleSettingChange(lParam);
+    if (!handled && highContrast == g_highContrast)
       return false;
-    }
-    const bool wasDark = IsDarkMode();
-    const bool handled = dmlib::handleSettingChange(lParam);
-    if (handled)
-    {
-      HIGHCONTRASTW hc{};
-      hc.cbSize = sizeof(hc);
-      const bool isHighContrast = ::SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(hc), &hc, 0) && ((hc.dwFlags & HCF_HIGHCONTRASTON) != 0);
-      if (isHighContrast)
-      {
-        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
-      }
-      else
-      {
-        dmlib::setDarkModeConfig();
-      }
-      dmlib::setDefaultColors(true);
-      dmlib::calculateTreeViewStyle();
-    }
-    return handled || (wasDark != IsDarkMode());
+    ApplyThemeConfig(g_themeMode, highContrast);
+    return true;
   }
 
   void ApplyToMainFrame(HWND hWnd, HWND hToolbar, HWND hStatusBar)
@@ -527,9 +523,9 @@ namespace BZDarkMode
           PWSTR pszPath = nullptr;
           if (SUCCEEDED(pItem->GetDisplayName(SIGDN_FILESYSPATH, &pszPath)) && pszPath)
           {
-            ::StringCchCopyW(lpOutPath, cchOutPath, pszPath);
+            bOk = SUCCEEDED(::StringCchCopyExW(lpOutPath, cchOutPath, pszPath,
+                                                nullptr, nullptr, STRSAFE_NULL_ON_FAILURE));
             ::CoTaskMemFree(pszPath);
-            bOk = TRUE;
           }
           pItem->Release();
         }
@@ -585,9 +581,9 @@ namespace BZDarkMode
           PWSTR pszPath = nullptr;
           if (SUCCEEDED(pItem->GetDisplayName(SIGDN_FILESYSPATH, &pszPath)) && pszPath)
           {
-            ::StringCchCopyW(lpOutPath, cchOutPath, pszPath);
+            bOk = SUCCEEDED(::StringCchCopyExW(lpOutPath, cchOutPath, pszPath,
+                                                nullptr, nullptr, STRSAFE_NULL_ON_FAILURE));
             ::CoTaskMemFree(pszPath);
-            bOk = TRUE;
           }
           pItem->Release();
         }
@@ -629,9 +625,9 @@ namespace BZDarkMode
           PWSTR pszPath = nullptr;
           if (SUCCEEDED(pItem->GetDisplayName(SIGDN_FILESYSPATH, &pszPath)) && pszPath)
           {
-            ::StringCchCopyW(lpOutPath, cchOutPath, pszPath);
+            bOk = SUCCEEDED(::StringCchCopyExW(lpOutPath, cchOutPath, pszPath,
+                                                nullptr, nullptr, STRSAFE_NULL_ON_FAILURE));
             ::CoTaskMemFree(pszPath);
-            bOk = TRUE;
           }
           pItem->Release();
         }
