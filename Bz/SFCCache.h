@@ -103,7 +103,7 @@ public:
   DWORD GetRemain(DWORD dwStart)
   {
     DWORD dwCacheEndPlus1 = m_dwCacheStart+m_dwCacheSize;
-    if(m_pCache && (dwStart >= m_dwCacheStart || dwStart <= dwCacheEndPlus1))return dwCacheEndPlus1-dwStart;
+    if(m_pCache && (dwStart >= m_dwCacheStart && dwStart <= dwCacheEndPlus1))return dwCacheEndPlus1-dwStart;
     return 0;
   }
 
@@ -128,7 +128,7 @@ BOOL CSFCCache::Clear(DWORD dwStart, DWORD dwSize)
     _ClearInternalCacheData();
     return TRUE;
   }
-  DWORD dwEnd = dwStart += dwSize - 1;
+  DWORD dwEnd = dwStart + dwSize - 1;
   if(dwSize==0 || dwEnd < dwStart)dwEnd = 0xFFffFFff;
   DWORD dwCacheEnd = m_dwCacheStart + m_dwCacheSize - 1;
   if(dwEnd < m_dwCacheStart || dwCacheEnd < dwStart)return FALSE;
