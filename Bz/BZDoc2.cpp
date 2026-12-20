@@ -93,51 +93,46 @@ BOOL CBZDoc2::OnUpdateFileSaveAs()
 
 
 
-DWORD CBZDoc2::PasteFromClipboard(DWORD dwStart, BOOL bIns)
+UINT64 CBZDoc2::PasteFromClipboard(UINT64 dwStart, BOOL bIns)
 {
   if(!m_pSFC || !OpenClipboard(NULL))goto ERR_PASTECLIP1;//AfxGetMainWnd()->OpenClipboard();
-  HGLOBAL hMem;
-  DWORD dwSize;
-  LPBYTE pMem;
+  HGLOBAL hMem = NULL;
+  size_t dwSize = 0;
+  LPBYTE pMem = NULL;
   if(hMem = ::GetClipboardData(RegisterClipboardFormat(_T("BinaryData2")))) {
-    DWORD dwMemSize = GlobalSize(hMem);
+    SIZE_T dwMemSize = ::GlobalSize(hMem);
+    if(dwMemSize < sizeof(DWORD))goto ERR_PASTECLIP2;
     pMem = (LPBYTE)::GlobalLock(hMem);
-    if(!pMem)goto ERR_PASTECLIP3;
+    if(!pMem)goto ERR_PASTECLIP2;
     dwSize = *((DWORD*)(pMem));
-    if(dwMemSize < sizeof(DWORD) || dwSize > dwMemSize-sizeof(DWORD))goto ERR_PASTECLIP3;
+    if(dwSize > dwMemSize - sizeof(DWORD))goto ERR_PASTECLIP3;
     pMem += sizeof(DWORD);
   } else if(hMem = GetClipboardData(CF_TEXT)) {
-    DWORD dwMemSize = GlobalSize(hMem);
+    SIZE_T dwMemSize = ::GlobalSize(hMem);
     pMem = (LPBYTE)::GlobalLock(hMem);
-    if(!pMem)goto ERR_PASTECLIP3;
+    if(!pMem)goto ERR_PASTECLIP2;
     dwSize = strnlen_s((LPCSTR)pMem, dwMemSize);
   } else {
-    /*		UINT uFmt = 0;
-    while(uFmt = ::EnumClipboardFormats(uFmt)) {
-    CString sName;
-    ::GetClipboardFormatName(uFmt, sName.GetBuffer(MAX_PATH), MAX_PATH);
-    sName.ReleaseBuffer();
-    TRACE("clip 0x%X:%s\n", uFmt, sName);
-    }
-    return 0;
-    */
     hMem = ::GetClipboardData(::EnumClipboardFormats(0));
     if(!hMem)goto ERR_PASTECLIP2;
     pMem = (LPBYTE)::GlobalLock(hMem);
-    if(!pMem)goto ERR_PASTECLIP3;
+    if(!pMem)goto ERR_PASTECLIP2;
     dwSize = ::GlobalSize(hMem);
   }
   if(!dwSize)goto ERR_PASTECLIP3;
-  UINT64 dwTotal = m_pSFC->GetSize();
-  if(bIns || dwStart == dwTotal)
   {
-    m_pSFC->Insert(pMem, dwStart, dwSize);
-  } else {
-    m_pSFC->Write(pMem, dwStart, dwSize);
+    UINT64 dwTotal = m_pSFC->GetSize();
+    BOOL bOk = FALSE;
+    if(bIns || dwStart == dwTotal)
+    {
+      bOk = m_pSFC->Insert(pMem, dwStart, dwSize);
+    } else {
+      bOk = m_pSFC->Write(pMem, dwStart, dwSize);
+    }
+    ::GlobalUnlock(hMem);
+    ::CloseClipboard();
+    return bOk ? (dwStart + dwSize) : 0;
   }
-  ::GlobalUnlock(hMem);
-  ::CloseClipboard();
-  return dwStart+dwSize;
 
 ERR_PASTECLIP3:
   ::GlobalUnlock(hMem);
@@ -147,11 +142,16 @@ ERR_PASTECLIP1:
   return 0;
 }
 
-BOOL CBZDoc2::CopyToClipboard(DWORD dwStart, DWORD dwSize)
+BOOL CBZDoc2::CopyToClipboard(UINT64 dwStart, DWORD dwSize)
 {
   if(!m_pSFC)return FALSE;
-  HGLOBAL hMemTxt = ::GlobalAlloc(GMEM_MOVEABLE, dwSize + 1);
-  HGLOBAL hMemBin = ::GlobalAlloc(GMEM_MOVEABLE, dwSize + sizeof(dwSize));
+  if((SIZE_T)dwSize > SIZE_MAX - sizeof(dwSize))
+  {
+    ErrorResMessageBox(IDS_ERR_COPY);
+    return FALSE;
+  }
+  HGLOBAL hMemTxt = ::GlobalAlloc(GMEM_MOVEABLE, (SIZE_T)dwSize + 1);
+  HGLOBAL hMemBin = ::GlobalAlloc(GMEM_MOVEABLE, (SIZE_T)dwSize + sizeof(dwSize));
   if(!hMemTxt || !hMemBin)
   {
     ErrorResMessageBox(IDS_ERR_COPY);
@@ -162,7 +162,9 @@ BOOL CBZDoc2::CopyToClipboard(DWORD dwStart, DWORD dwSize)
   if(!pMemTxt || !pMemBin)
   {
     ErrorResMessageBox(IDS_ERR_COPY);
-    goto CClip_ERR1;
+    if(pMemTxt)::GlobalUnlock(hMemTxt);
+    if(pMemBin)::GlobalUnlock(hMemBin);
+    goto CClip_ERR2;
   }
 
   if(!m_pSFC->ReadTwin(pMemTxt, pMemBin + sizeof(dwSize), dwStart, dwSize))
@@ -175,10 +177,19 @@ BOOL CBZDoc2::CopyToClipboard(DWORD dwStart, DWORD dwSize)
 
   ::GlobalUnlock(hMemTxt);
   ::GlobalUnlock(hMemBin);
-  ::OpenClipboard(NULL);
+  if(!::OpenClipboard(NULL))
+  {
+    goto CClip_ERR2;
+  }
   ::EmptyClipboard();
-  ::SetClipboardData(CF_TEXT, hMemTxt);
-  ::SetClipboardData(RegisterClipboardFormat(_T("BinaryData2")), hMemBin);
+  if(!::SetClipboardData(CF_TEXT, hMemTxt))
+  {
+    ::GlobalFree(hMemTxt);
+  }
+  if(!::SetClipboardData(RegisterClipboardFormat(_T("BinaryData2")), hMemBin))
+  {
+    ::GlobalFree(hMemBin);
+  }
   ::CloseClipboard();
   return TRUE;
 
@@ -186,8 +197,8 @@ CClip_ERR1:
   ::GlobalUnlock(hMemTxt);
   ::GlobalUnlock(hMemBin);
 CClip_ERR2:
-  ::GlobalFree(hMemTxt);
-  ::GlobalFree(hMemBin);
+  if(hMemTxt)::GlobalFree(hMemTxt);
+  if(hMemBin)::GlobalFree(hMemBin);
   return FALSE;
 }
 
@@ -267,11 +278,9 @@ BOOL CBZDoc2::OnFileOpen(LPCTSTR lpszPathName, HWND hWnd)
     WCHAR szFileName[MAX_PATH] = {0};
     if(BZDarkMode::OpenFileDialog(hWnd, L"\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)", L"*.*", szFileName, MAX_PATH))
     {
-      DeleteContents();
       bRet = OpenDocument(szFileName, hWnd);
     } else return FALSE;
   } else {
-    DeleteContents();
     bRet = OpenDocument(lpszPathName, hWnd);
   }
 
