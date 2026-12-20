@@ -81,7 +81,7 @@ public:
 
 	void OnOK(UINT uNotifyCode, int nID, CWindow wndCtl)
 	{
-		DoDataExchange(DDX_SAVE);
+		if(!DoDataExchange(DDX_SAVE)) return;
 
 	//	options.dwMaxOnMemory = m_dwMaxOnMemory * 1024;
 	//	options.dwMaxMapSize  = m_dwMaxMapSize * (1024*1024);
@@ -147,7 +147,7 @@ public:
 
 	void OnOK(UINT uNotifyCode, int nID, CWindow wndCtl)
 	{
-		DoDataExchange(DDX_SAVE);
+		if(!DoDataExchange(DDX_SAVE)) return;
 		EndDialog(nID);
 	}
 
