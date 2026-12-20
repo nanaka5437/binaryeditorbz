@@ -150,9 +150,9 @@ public:
     const DWORD dwLoopInc = dwInputBuf - dwDecodeMax;
     LPBYTE pInputBuf = (LPBYTE)malloc(dwInputBuf);
 
-    if(pInputBuf && pOutBuf && pDoc->IsOpen())
+    if(pInputBuf && pOutBuf && pDoc->IsOpen() && dwFileSize >= 2)
     {
-      for(DWORD ofs_inflateStart = 0; ofs_inflateStart < dwFileSize-1/*-2ˆÈã‚Å‚à‚¢‚¢‚©‚à*/; ofs_inflateStart+=dwLoopInc)
+      for(UINT64 ofs_inflateStart = 0; ofs_inflateStart + 1 < dwFileSize; ofs_inflateStart += dwLoopInc)
       {
         UINT64 dwRemain64 = dwFileSize - ofs_inflateStart;
         DWORD dwReadSize;
@@ -160,10 +160,10 @@ public:
         else dwReadSize = (DWORD)dwRemain64;
         if(!pDoc->Read(pInputBuf, ofs_inflateStart, dwReadSize)) break;
 
-        for(DWORD i=0; i<dwLoopInc; i++)
+        for(DWORD i=0; i<dwLoopInc && i + 2 <= dwReadSize; i++)
         {
           LPBYTE pNext = pInputBuf+i;
-          if(dwReadSize-i < 2 || !IsZlibDeflate(*pNext, *(pNext+1)))continue;
+          if(!IsZlibDeflate(*pNext, *(pNext+1)))continue;
 
           z_stream z = {0};
           z.next_out = pOutBuf;
@@ -179,11 +179,11 @@ public:
           if(inflateStatus==Z_OK||inflateStatus==Z_STREAM_END)
           {
             CString str;
-            str.Format(_T("0x%08X"), ofs_inflateStart+i);
+            str.Format(_T("0x%08I64X"), ofs_inflateStart+i);
             m_resultList.InsertItem(++iListIndex, str);
             //	m_resultList.SetItemText(0, 1, "5000");
           }
-          ATLTRACE(_T("BZAnalyzerView(0x%08X) inflateStatus==%d\n"),ofs_inflateStart , inflateStatus);
+          ATLTRACE(_T("BZAnalyzerView(0x%08I64X) inflateStatus==%d\n"),ofs_inflateStart , inflateStatus);
           inflateEnd(&z);
         }
       }
@@ -208,6 +208,7 @@ public:
 
       unsigned int outbufsize = 1024000;
       LPBYTE outbuf = (LPBYTE)malloc(outbufsize);
+      if(!outbuf) return;
 
       TCHAR pathOutputDir[_MAX_PATH];
       MakeExportDir(pathOutputDir, szFolder);
@@ -215,8 +216,8 @@ public:
 
       while(nItem!=-1)
       {
-        unsigned long ulStartAddr = GetAddress(nItem);
-        if(FAILED(SaveFile(pathOutputDir, ulStartAddr, outbuf, outbufsize))) delList.AddHead(nItem);
+        UINT64 startAddr = GetAddress(nItem);
+        if(FAILED(SaveFile(pathOutputDir, startAddr, outbuf, outbufsize))) delList.AddHead(nItem);
         nItem = m_resultList.GetNextItem(nItem, LVNI_BELOW | LVNI_SELECTED);
       }
       free(outbuf);
@@ -236,6 +237,7 @@ public:
     {
       unsigned int outbufsize = 1024000;
       LPBYTE outbuf = (LPBYTE)malloc(outbufsize);
+      if(!outbuf) return;
 
       TCHAR pathOutputDir[_MAX_PATH];
       MakeExportDir(pathOutputDir, szFolder);
@@ -245,8 +247,8 @@ public:
 
       for(int i=0; i<itemcount; i++)
       {
-        unsigned long ulStartAddr = GetAddress(i);
-        if(FAILED(SaveFile(pathOutputDir, ulStartAddr, outbuf, outbufsize))) delList.AddHead(i);
+        UINT64 startAddr = GetAddress(i);
+        if(FAILED(SaveFile(pathOutputDir, startAddr, outbuf, outbufsize))) delList.AddHead(i);
       }
       free(outbuf);
 
@@ -259,10 +261,10 @@ public:
     }
   }
 
-  unsigned long GetAddress(int nItem);
+  UINT64 GetAddress(int nItem);
   BOOL MakeExportDir(LPTSTR pathOutputDir, LPCTSTR pathDstFolder);
-  int MakeExportPath(LPTSTR pathOutput, LPCTSTR pathDir, unsigned long ulStartAddr);
-  HRESULT SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAddr, LPBYTE outbuf, unsigned int outbufsize);
+  int MakeExportPath(LPTSTR pathOutput, LPCTSTR pathDir, UINT64 startAddr);
+  HRESULT SaveFile(LPCTSTR pathOutputDir, UINT64 startAddr, LPBYTE outbuf, unsigned int outbufsize);
 
   int GetWindowIdealWidth()
   {
