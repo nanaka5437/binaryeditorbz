@@ -22,6 +22,10 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <Import Project="VS2026.props" />
   <ItemGroup>
+    <Manifest Include="Bz.exe.manifest" Condition="'$(Platform)'=='Win32'" />
+    <Manifest Include="Bz64.exe.manifest" Condition="'$(Platform)'=='x64'" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="zlib.vcxproj">
       <Project>{94F43BE3-8300-4F37-A674-6AE0EF102E4B}</Project>
     </ProjectReference>

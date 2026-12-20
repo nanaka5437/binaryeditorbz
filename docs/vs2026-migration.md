@@ -53,4 +53,6 @@ work\zlib-smoke.exe
 
 For Debug use `/MTd` and `Bz\bin\x64\Debug\zlib.lib`; for Win32 use the x86 tools prompt and the corresponding `Win32` library path. Test executables and objects belong outside the source directories.
 
-Limits: application GUI behavior, macOS, installers, legacy CMake/CI paths and the old example/test solutions have not been validated by this task.
+Follow-up: native GUI testing exposed the missing Common Controls activation manifest in the new output directories. It is now embedded into the application for every platform/configuration, with a regression check. See [GUI validation](gui-validation.md) for the reproduced startup failure, fix and successful open/edit/save tests.
+
+Limits: macOS, installers, legacy CMake/CI paths and the old example/test solutions have not been validated.

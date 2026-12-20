@@ -41,6 +41,8 @@ $vs = & $vswhere -latest -version '[18.0,19.0)' -products '*' -requires Microsof
 
 移行の理由、検証結果と制限は [VS 2026 移行記録](docs/vs2026-migration.md)、zlib の出典・ライセンスは [third_party/README.md](third_party/README.md) を参照してください。
 
+起動・ファイルを開く・16進数編集・上書き保存・別名保存・再オープンの実機確認結果は [GUI 動作確認記録](docs/gui-validation.md) にあります。アプリのマニフェストは EXE に埋め込むため、外部の `.exe.manifest` ファイルを配置する必要はありません。
+
 ### 旧ビルド資材
 
 `Bz/CMakeLists.txt`、`appveyor.yml`、GitLab CI とそのバッチファイルは元プロジェクトの参考資料です。VS 2026 対応の検証対象は上記ソリューションです。旧スクリプトにはツールのインストールや再起動を伴う処理があります。

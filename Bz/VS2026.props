@@ -6,6 +6,8 @@
     <TargetName>$(ProjectName)</TargetName>
     <TargetName Condition="'$(Platform)'=='x64'">$(ProjectName)64</TargetName>
     <GenerateManifest>false</GenerateManifest>
+    <GenerateManifest Condition="'$(ProjectName)'=='Bz'">true</GenerateManifest>
+    <EmbedManifest Condition="'$(ProjectName)'=='Bz'">true</EmbedManifest>
     <LinkIncremental>false</LinkIncremental>
   </PropertyGroup>
   <ItemDefinitionGroup>
