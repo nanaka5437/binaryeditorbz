@@ -45,11 +45,26 @@ $vs = & $vswhere -latest -version '[18.0,19.0)' -products '*' -requires Microsof
 
 512MiB／4GiB超の読み書き、境界・末尾・UTF16検索、コピー／貼り付けなどの検証と修正は [大容量・主要機能の検証記録](docs/large-file-validation.md) を参照してください。元の Bz に専用の置換・一括置換コマンドはありません。
 
-### 旧ビルド資材
+## リリースファイルの作成
+
+[Actions → Release files](https://github.com/nanaka5437/binaryeditorbz/actions/workflows/release.yml) で「Run workflow」を選び、対象ブランチを指定します。完了後に実行画面の Artifacts から `Bz-Windows-…` をダウンロードし、展開してください。手動実行ではタグと Release は作成されません。
+
+- `Bz-<バージョン>-x64.zip` と `Bz-<バージョン>-Win32.zip` はそれぞれ単独で使えるポータブル版です。ダークモードで起動します。手動実行時はバージョンに `git-<コミットの先頭12桁>` を使います。
+- `SHA256SUMS.txt` に両 ZIP の SHA-256 を記録します。PowerShell の `Get-FileHash *.zip` で照合できます。
+
+リリース候補を用意するには、このワークフローを含むコミットに新しいバージョンタグを付けて push します。数字をピリオドで2〜4個つないだ形式に対応し、先頭の `v` と末尾の `-rc.1` などは任意です（例 `1.9.8.8`、`v2.0.0-rc.1`）。ビルドとハッシュ照合が成功すると、タグに対応する GitHub Release の**下書き**に3ファイルを添付します。既存の Release は変更しません。内容を確認してから Releases で公開してください。
+
+同じ ZIP をローカルで作る場合は、PowerShell 7 でリポジトリ直下から次を実行します。出力には未作成のフォルダを指定します。
+
+```powershell
+./Bz/tools/New-Release.ps1 -Version "git-$(git rev-parse --short=12 HEAD)" -OutputDirectory ./Bz/obj/dist-local
+```
+
+## 旧ビルド資材
 
 `Bz/CMakeLists.txt`、`appveyor.yml`、GitLab CI とそのバッチファイルは元プロジェクトの参考資料です。VS 2026 対応の検証対象は上記ソリューションです。旧スクリプトにはツールのインストールや再起動を伴う処理があります。
 
-既存の静的ライブラリ、テスト用ライブラリ、コード生成ツールは旧環境用の資材として保持しています。VS 2026 のソリューションは古い zlib バイナリを使用しません。GitHub Actions は未設定です。
+既存の静的ライブラリ、テスト用ライブラリ、コード生成ツールは旧環境用の資材として保持しています。VS 2026 のソリューションは古い zlib バイナリを使用しません。
 
 ## Git の運用
 

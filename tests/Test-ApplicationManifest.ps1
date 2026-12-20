@@ -1,4 +1,7 @@
-param([Parameter(Mandatory = $true)][string]$MtPath)
+param(
+    [Parameter(Mandatory = $true)][string]$MtPath,
+    [ValidateSet('Debug','Release')][string[]]$Configurations = @('Debug','Release')
+)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -7,7 +10,7 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 foreach ($platform in @('Win32', 'x64')) {
     $name = if ($platform -eq 'x64') { 'Bz64' } else { 'Bz' }
     $architecture = if ($platform -eq 'x64') { 'amd64' } else { 'x86' }
-    foreach ($configuration in @('Debug', 'Release')) {
+    foreach ($configuration in $Configurations) {
         $exe = Join-Path $repo "Bz\bin\$platform\$configuration\$name.exe"
         $manifestFile = Join-Path $outputDirectory "$platform-$configuration.manifest"
         & $MtPath -nologo "-inputresource:$exe;#1" "-out:$manifestFile"
