@@ -142,7 +142,7 @@ ERR_PASTECLIP1:
   return 0;
 }
 
-BOOL CBZDoc2::CopyToClipboard(UINT64 dwStart, DWORD dwSize)
+BOOL CBZDoc2::CopyToClipboard(HWND owner, UINT64 dwStart, DWORD dwSize)
 {
   if(!m_pSFC)return FALSE;
   if((SIZE_T)dwSize > SIZE_MAX - sizeof(dwSize))
@@ -177,21 +177,20 @@ BOOL CBZDoc2::CopyToClipboard(UINT64 dwStart, DWORD dwSize)
 
   ::GlobalUnlock(hMemTxt);
   ::GlobalUnlock(hMemBin);
-  if(!::OpenClipboard(NULL))
+  // A cut may delete its source only after the complete binary payload
+  // has transferred to the clipboard. Text is an optional second format.
   {
-    goto CClip_ERR2;
+    UINT format = ::RegisterClipboardFormat(_T("BinaryData2"));
+    if(!owner || !format || !::OpenClipboard(owner))goto CClip_ERR2;
+    if(!::EmptyClipboard() || !::SetClipboardData(format, hMemBin))
+    {
+      ::CloseClipboard();
+      goto CClip_ERR2;
+    }
+    if(!::SetClipboardData(CF_TEXT, hMemTxt))::GlobalFree(hMemTxt);
+    ::CloseClipboard();
+    return TRUE;
   }
-  ::EmptyClipboard();
-  if(!::SetClipboardData(CF_TEXT, hMemTxt))
-  {
-    ::GlobalFree(hMemTxt);
-  }
-  if(!::SetClipboardData(RegisterClipboardFormat(_T("BinaryData2")), hMemBin))
-  {
-    ::GlobalFree(hMemBin);
-  }
-  ::CloseClipboard();
-  return TRUE;
 
 CClip_ERR1:
   ::GlobalUnlock(hMemTxt);
@@ -213,7 +212,7 @@ BOOL CBZDoc2::OpenDocument(LPCTSTR lpszPathName, HWND hWnd)
 {
   CSuperFileCon *pSFC = new CSuperFileCon();
   pSFC->SetClearUndoRedoWhenSave(options.bClearUndoRedoWhenSave);
-  if(!pSFC || !pSFC->Open(lpszPathName))
+  if(!pSFC || !pSFC->Open(lpszPathName, m_pSFC))
   {
 //    ATLASSERT(FALSE);
     CString mes;

@@ -73,7 +73,7 @@ public:
   }
 
   UINT64 PasteFromClipboard(UINT64 dwStart, BOOL bIns);
-  BOOL CopyToClipboard(UINT64 dwStart, DWORD dwSize);
+  BOOL CopyToClipboard(HWND owner, UINT64 dwStart, DWORD dwSize);
 
 public:
   void  CleanInvalidMark();
