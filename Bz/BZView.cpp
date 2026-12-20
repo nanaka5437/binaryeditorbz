@@ -1560,8 +1560,9 @@ void CBZView::UpdateDocSize()
 	long cTotalX = VIEWCOLUMNS;
 	UINT64 cTotalY = dwTotal / 16 + 2;
 	SetTextSize(cTotalX, cTotalY);
-  m_dumpx = CalcDUMP_X(dwTotal);
-  m_keta = GetKeta(dwTotal);
+  const UINT64 lastAddress = dwTotal + (m_pDoc ? m_pDoc->m_dwBase : 0);
+  m_dumpx = CalcDUMP_X(lastAddress);
+  m_keta = GetKeta(lastAddress);
   m_bClearHeader = TRUE;
 	//Invalidate(FALSE);
 }
@@ -2381,7 +2382,7 @@ int CBZView::GetWindowIdealWidth()
 {
   if(m_pDoc)
   {
-    return (CalcDUMP_X(GetFileSize())+66) * m_cell.cx;
+    return (CalcDUMP_X(GetFileSize() + (m_pDoc ? m_pDoc->m_dwBase : 0))+66) * m_cell.cx;
   }
   return m_cell.cx*77;//m_sizeAll.cx;// * m_cell.cx;
 }

@@ -122,7 +122,7 @@ public:
         dx = m_ptOffset.x/m_cellH - ptx;
         nScrollCode = SB_LINEUP;
       }
-      pT->DoScroll(SB_HORZ, nScrollCode, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, dx*m_cellH);
+      pT->DoScroll(SB_HORZ, nScrollCode, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, dx);
     }
   }
 
@@ -141,7 +141,7 @@ public:
     }
     if(dx!=0)
     {
-      pT->DoScroll(SB_HORZ, dx>0 ? SB_LINEDOWN : SB_LINEUP, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, abs((int)(dx*m_cellH)));
+      pT->DoScroll(SB_HORZ, dx>0 ? SB_LINEDOWN : SB_LINEUP, (int&)m_ptOffset.x, m_sizeAll.cx, m_sizePage.cx, abs(dx));
     }
     //if(bScrl)
     //  ScrollClient(-dx, -dy);
