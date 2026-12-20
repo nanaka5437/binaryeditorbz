@@ -28,6 +28,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 #pragma once
+#include <stdint.h>
 
 #include "stdafx.h"
 #include "TextView.h"
@@ -683,7 +684,7 @@ public:
 	void	MoveCaretTo(UINT64 dwNewCaret/*, bool bFirst=true*/);
 private:
 	void	UpdateDocSize();
-	BOOL	CalcHexa(LPCSTR sExp, long& nResult);
+	BOOL	CalcHexa(LPCSTR sExp, int64_t& nResult);
 	int		ReadHexa(LPCSTR sHexa, LPBYTE& buffer);
 //	void	InitMark();  -->CBZDoc
 //	BOOL	CheckMark(DWORD dwPtr);

@@ -22,6 +22,9 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <Import Project="VS2026.props" />
   <ItemGroup>
+    <ClInclude Include="OffsetExpression.h" />
+  </ItemGroup>
+  <ItemGroup>
     <Manifest Include="Bz.exe.manifest" Condition="'$(Platform)'=='Win32'" />
     <Manifest Include="Bz64.exe.manifest" Condition="'$(Platform)'=='x64'" />
   </ItemGroup>

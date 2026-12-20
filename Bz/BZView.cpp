@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "BZDoc2.h"
 #include "BZView.h"
+#include "OffsetExpression.h"
 #include "BZFormVw.h"
 #include "BZInspectView.h"
 #include "BZAnalyzerView.h"
@@ -167,21 +168,19 @@ void CBZView::OnJumpFindnext(UINT uNotifyCode, int nID, CWindow wndCtl)
   }
   AddStringToSearchBox(pCombo, CA2T(sFind));
   if(c1 == '?' || c1 == '+' || c1 == '>'|| c1 == '<') {
-    DWORD dwNew = 0;
-    long nResult;
+    UINT64 dwNew = 0;
+    int64_t nResult;
     if(CalcHexa((LPCSTR)sFind + 1, nResult)) {
       switch(c1) {
       case '?': {
         CString sResult;
-        sResult.Format(_T("= 0x%X (%d)"), nResult, nResult);
+        sResult.Format(_T("= 0x%I64X (%I64d)"), static_cast<ULONGLONG>(nResult), nResult);
         pCombo->SetWindowText(sResult);
         break;
                 }
       case '+':
-        dwNew = m_dwCaret + m_pDoc->m_dwBase;
       case '>':
-        dwNew += nResult - m_pDoc->m_dwBase;	// ###1.63
-        if(dwNew <= dwTotal) {
+        if(BzOffset::Resolve(m_dwCaret, m_pDoc->m_dwBase, nResult, c1 == '+', dwTotal, dwNew)) {
           m_dwOldCaret = m_dwCaret;
           m_dwCaret = dwNew;
           m_bCaretOnChar = FALSE;
@@ -194,7 +193,7 @@ void CBZView::OnJumpFindnext(UINT uNotifyCode, int nID, CWindow wndCtl)
         if(m_pDoc->IsReadOnly())
           ErrorResMessageBox(IDS_ERR_READONLY, m_hWnd);
         else {
-          FillValue(nResult);
+          FillValue(static_cast<int>(static_cast<UINT32>(nResult)));
         }
         SetFocus();
         break;
@@ -1735,57 +1734,14 @@ void CBZView::JumpTo(UINT64 dwNewCaret)
 
 
 
-BOOL CBZView::CalcHexa(LPCSTR sExp, long& n1)
+BOOL CBZView::CalcHexa(LPCSTR sExp, int64_t& nResult)
 {
-	LPCSTR p = sExp;
-	n1 = 0;
-	long n2;
-	char op = 0;
-	int  base = 16;
-	BOOL flagHex=false;
-
-	for(;;) {
-		while(*p > 0 && *p <= ' ') p++;
-		if(!*p) break;
-		if(*p == '0' && (*(p+1) == 'x' || *(p+1) == 'X'))
-		{
-			flagHex = true;
-			p+=2;
-		}
-		LPCSTR p0 = p;
-		if(*p == '-')
-			n2 = strtol(p, (char**)&p, flagHex?16:base);
-		else
-			n2 = strtoul(p, (char**)&p, flagHex?16:base);
-		base = 16;
-		if(p != p0) {
-			if(flagHex)flagHex=false;
-			switch (op) {
-			case 0:n1=n2;break;
-			case '+': n1 += n2; break;
-			case '-': n1 -= n2; break;
-			case '*': n1 *= n2; break;
-			case '/': n1 /= n2; break;
-			case '&': n1 &= n2; break;
-			case '|': n1 |= n2; break;
-			case '^': n1 ^= n2; break;
-			}
-			op = 0;
-		} else {
-			char c = *p++;
-			if(c == '%')
-				base = 10;
-			else
-				op = c;
-		}
-	}
-	if(op) {
-		CString sMsg;
-		sMsg.Format(IDS_ERR_SYNTAX, sExp);
-		MessageBox(sMsg, _T("ERROR"), MB_ICONHAND);
-		return FALSE;
-	}
-	return TRUE;
+    if(BzOffset::Evaluate(sExp, nResult)) return TRUE;
+    CString sMsg;
+    CString expressionText(sExp);
+    sMsg.Format(IDS_ERR_SYNTAX, static_cast<LPCTSTR>(expressionText));
+    MessageBox(sMsg, _T("ERROR"), MB_ICONHAND);
+    return FALSE;
 }
 int CBZView::ReadHexa(LPCSTR sHexa, LPBYTE& buffer)
 {
