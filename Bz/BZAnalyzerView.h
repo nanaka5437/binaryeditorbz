@@ -150,9 +150,9 @@ public:
     const DWORD dwLoopInc = dwInputBuf - dwDecodeMax;
     LPBYTE pInputBuf = (LPBYTE)malloc(dwInputBuf);
 
-    if(pInputBuf && pOutBuf && pDoc->IsOpen())
+    if(pInputBuf && pOutBuf && pDoc->IsOpen() && dwFileSize >= 2)
     {
-      for(DWORD ofs_inflateStart = 0; ofs_inflateStart < dwFileSize-1/*-2ˆÈã‚Å‚à‚¢‚¢‚©‚à*/; ofs_inflateStart+=dwLoopInc)
+      for(UINT64 ofs_inflateStart = 0; ofs_inflateStart + 1 < dwFileSize; ofs_inflateStart += dwLoopInc)
       {
         UINT64 dwRemain64 = dwFileSize - ofs_inflateStart;
         DWORD dwReadSize;
@@ -160,10 +160,10 @@ public:
         else dwReadSize = (DWORD)dwRemain64;
         if(!pDoc->Read(pInputBuf, ofs_inflateStart, dwReadSize)) break;
 
-        for(DWORD i=0; i<dwLoopInc; i++)
+        for(DWORD i=0; i<dwLoopInc && i + 2 <= dwReadSize; i++)
         {
           LPBYTE pNext = pInputBuf+i;
-          if(dwReadSize-i < 2 || !IsZlibDeflate(*pNext, *(pNext+1)))continue;
+          if(!IsZlibDeflate(*pNext, *(pNext+1)))continue;
 
           z_stream z = {0};
           z.next_out = pOutBuf;
@@ -179,7 +179,7 @@ public:
           if(inflateStatus==Z_OK||inflateStatus==Z_STREAM_END)
           {
             CString str;
-            str.Format(_T("0x%08X"), ofs_inflateStart+i);
+            str.Format(_T("0x%08X"), (DWORD)(ofs_inflateStart+i));
             m_resultList.InsertItem(++iListIndex, str);
             //	m_resultList.SetItemText(0, 1, "5000");
           }
@@ -208,6 +208,7 @@ public:
 
       unsigned int outbufsize = 1024000;
       LPBYTE outbuf = (LPBYTE)malloc(outbufsize);
+      if(!outbuf) return;
 
       TCHAR pathOutputDir[_MAX_PATH];
       MakeExportDir(pathOutputDir, szFolder);
@@ -236,6 +237,7 @@ public:
     {
       unsigned int outbufsize = 1024000;
       LPBYTE outbuf = (LPBYTE)malloc(outbufsize);
+      if(!outbuf) return;
 
       TCHAR pathOutputDir[_MAX_PATH];
       MakeExportDir(pathOutputDir, szFolder);
