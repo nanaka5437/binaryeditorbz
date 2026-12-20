@@ -91,7 +91,17 @@ namespace BZDarkMode
     const bool handled = dmlib::handleSettingChange(lParam);
     if (handled)
     {
-      dmlib::setDarkModeConfig();
+      HIGHCONTRASTW hc{};
+      hc.cbSize = sizeof(hc);
+      const bool isHighContrast = ::SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(hc), &hc, 0) && ((hc.dwFlags & HCF_HIGHCONTRASTON) != 0);
+      if (isHighContrast)
+      {
+        dmlib::setDarkModeConfigEx(static_cast<UINT>(dmlib::DarkModeType::classic));
+      }
+      else
+      {
+        dmlib::setDarkModeConfig();
+      }
       dmlib::setDefaultColors(true);
       dmlib::calculateTreeViewStyle();
     }

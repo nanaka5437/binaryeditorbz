@@ -55,6 +55,7 @@ int Run(LPTSTR lpstrCmdLine = NULL, int nCmdShow = SW_SHOWDEFAULT)
 	if(wndMain.CreateEx() == NULL)
 	{
 		ATLTRACE(_T("Main window creation failed!\n"));
+		_Module.RemoveMessageLoop();
 		return 0;
 	}
 
@@ -70,28 +71,32 @@ int Run(LPTSTR lpstrCmdLine = NULL, int nCmdShow = SW_SHOWDEFAULT)
   if(lpstrCmdLine!=NULL && lpstrCmdLine[0]!=NULL)
   {
     LPWSTR *argv = CommandLineToArgvW(lpstrCmdLine, &argc);
-    if(argc>=2)
+    if(argv != NULL)
     {
-      CMainFrame *pMainFrame = pCoreData->GetMainFrame();
-      if(pMainFrame!=NULL)
+      if(argc>=2)
       {
-        pMainFrame->_OnViewSplit(options.lastSplitView==0 ? ID_VIEW_SPLIT_H : ID_VIEW_SPLIT_V);
+        CMainFrame *pMainFrame = pCoreData->GetMainFrame();
+        if(pMainFrame!=NULL)
+        {
+          pMainFrame->_OnViewSplit(options.lastSplitView==0 ? ID_VIEW_SPLIT_H : ID_VIEW_SPLIT_V);
+        }
       }
-    }
-    for(int i=0;i<argc;i++)
-    {
-      if(i>=2)break;
-      CBZView *pBZView = pCoreData->GetBZView(i);
-      if(pBZView==NULL)break;
-      CBZDoc2 *pDoc = pBZView->m_pDoc;
-      if(pDoc==NULL)break;
+      for(int i=0;i<argc;i++)
+      {
+        if(i>=2)break;
+        CBZView *pBZView = pCoreData->GetBZView(i);
+        if(pBZView==NULL)break;
+        CBZDoc2 *pDoc = pBZView->m_pDoc;
+        if(pDoc==NULL)break;
 
-      CString filename = argv[i];
-      LPTSTR pFilename = filename.GetBuffer();
-      PathUnquoteSpaces(pFilename);
-      filename.ReleaseBuffer();
-      pDoc->OnFileOpen(filename, wndMain.m_hWnd);
-      pBZView->Update();
+        CString filename = argv[i];
+        LPTSTR pFilename = filename.GetBuffer();
+        PathUnquoteSpaces(pFilename);
+        filename.ReleaseBuffer();
+        pDoc->OnFileOpen(filename, wndMain.m_hWnd);
+        pBZView->Update();
+      }
+      ::LocalFree(argv);
     }
   }
   wndMain.UpdateFrameTitle();
@@ -227,11 +232,11 @@ CString GetCustomPalletDirPath()
 {
 	TCHAR szAppData[_MAX_PATH];
   if(options.bPortableMode)return GetModulePath(_T("Pallets\\"));
-  else {
-    SHGetFolderPath(NULL, CSIDL_APPDATA|CSIDL_FLAG_CREATE, NULL, 0, szAppData);
+  else if(SUCCEEDED(SHGetFolderPath(NULL, CSIDL_APPDATA|CSIDL_FLAG_CREATE, NULL, 0, szAppData))) {
 		PathAppend(szAppData, _T("\\BzEditor\\Pallets\\"));
 		return szAppData;
 	}
+	return GetModulePath(_T("Pallets\\"));
 }
 
 CString GetCustomPalletFilePath()

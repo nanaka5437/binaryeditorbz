@@ -179,9 +179,28 @@ CString ReadStr(uchar *token, uint len)
   CStringA tmpA;
   tmpA.SetString((const char *)token, len);
   CStringW tmpB = CA2W(tmpA, CP_UTF8);
-  tmpB.Replace(L"%", L"%%");
   CString retStr;
-  retStr.Format(tmpB);
+  int nLen = tmpB.GetLength();
+  for(int i = 0; i < nLen; i++)
+  {
+    WCHAR ch = tmpB[i];
+    if(ch == L'\\' && i + 1 < nLen)
+    {
+      WCHAR next = tmpB[++i];
+      switch(next)
+      {
+      case L'\\': retStr.AppendChar(L'\\'); break;
+      case L'"':  retStr.AppendChar(L'"');  break;
+      case L'r':  retStr.AppendChar(L'\r'); break;
+      case L'n':  retStr.AppendChar(L'\n'); break;
+      default:    retStr.AppendChar(L'\\'); retStr.AppendChar(next); break;
+      }
+    }
+    else
+    {
+      retStr.AppendChar(ch);
+    }
+  }
   return retStr;
 }
 

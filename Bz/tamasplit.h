@@ -125,6 +125,10 @@ public:
     m_bHeader = bEnable;
     m_headermode = bEnable ? headermode : SPLITMODE_NOSPLIT;
     m_numHeaderPaneX = numHeaderPaneX;
+    if(!bEnable)
+    {
+      ::ZeroMemory(m_hWndHeader, sizeof(m_hWndHeader));
+    }
     ATLTRACE("SetHeaderMode: %s\n", headermode==SPLITMODE_TATE?"tate":headermode==SPLITMODE_YOKO?"yoko":"no");
   }
   void SetHeader(HWND hWnd, unsigned int idx)
@@ -135,8 +139,8 @@ public:
 
 	HWND CreateStatic(HWND hWndParent, unsigned int w, unsigned int h)
 	{
-		ATLASSERT(w < PANEMAXW);
-		ATLASSERT(h < PANEMAXH);
+		ATLASSERT(w <= PANEMAXW);
+		ATLASSERT(h <= PANEMAXH);
 		m_paneW = w;
 		m_paneH = h;
 		return Create(hWndParent);//, NULL, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS);
@@ -265,33 +269,36 @@ public:
 		m_borderIdealY[m_paneH] = m_borderRealY[m_paneH] = rect.Height();
 		if(m_borderIdealX[m_paneW]==0 && m_borderIdealY[m_paneH]==0)return;
 
-		for(int x=m_paneW-1; x>=0; x--)
+		for(int x=m_paneW-1; x>=1; x--)
 		{
       unsigned int xParam = 0;
       if(x!=m_paneW-1)xParam = BORDERWIDTH;
+      unsigned int xLimit = (m_borderRealX[x+1] > xParam) ? (m_borderRealX[x+1] - xParam) : 0;
 
-			if(m_borderIdealX[x] > m_borderRealX[x+1]-xParam)
+			if(m_borderIdealX[x] > xLimit)
 			{
-				m_borderRealX[x] = m_borderRealX[x+1]-xParam;
+				m_borderRealX[x] = xLimit;
 			} else m_borderRealX[x] = m_borderIdealX[x];
 		}
-		for(int y=m_paneH-1; y>=0; y--)
+		for(int y=m_paneH-1; y>=1; y--)
 		{
       unsigned int yParam = 0;
       if(y!=m_paneH-1)yParam = BORDERWIDTH;
       if(m_bHeader)yParam += m_headerHeight;
+      unsigned int yLimit = (m_borderRealY[y+1] > yParam) ? (m_borderRealY[y+1] - yParam) : 0;
 
-			if(m_borderIdealY[y] > m_borderRealY[y+1]-yParam)
+			if(m_borderIdealY[y] > yLimit)
 			{
-				m_borderRealY[y] = m_borderRealY[y+1]-yParam;
+				m_borderRealY[y] = yLimit;
 			} else m_borderRealY[y] = m_borderIdealY[y];
 		}
     unsigned int idxHeader=0;
 		for(int y=0;y<m_paneH;y++)
     {
-      if(m_headermode==SPLITMODE_NOSPLIT || m_headermode==SPLITMODE_TATE)
+      if(m_bHeader && (m_headermode==SPLITMODE_NOSPLIT || m_headermode==SPLITMODE_TATE))
       {
-        ::MoveWindow(m_hWndHeader[idxHeader], 0, m_borderRealY[y], rect.Width(), m_headerHeight, TRUE);
+        if(::IsWindow(m_hWndHeader[idxHeader]))
+          ::MoveWindow(m_hWndHeader[idxHeader], 0, m_borderRealY[y], rect.Width(), m_headerHeight, TRUE);
         idxHeader++;
       }
 			for(int x=0;x<m_paneW;x++)
@@ -304,12 +311,13 @@ public:
 					wnd.MoveWindow(m_borderRealX[x], m_borderRealY[y]+(m_bHeader?m_headerHeight:0), GetPaneWidth(x), GetPaneHeight(y), TRUE);
 					ATLTRACE("PaneA(%d,%d)(%d,%d %d,%d)\n", x, y, m_borderIdealX[x], m_borderIdealY[y], GetPaneWidth(x), GetPaneHeight(y));
         }
-        if(m_headermode==SPLITMODE_YOKO && x%m_numHeaderPaneX==0)
+        if(m_bHeader && m_headermode==SPLITMODE_YOKO && x%m_numHeaderPaneX==0)
         {
           int newW=0;
           for(int i=0;i<m_numHeaderPaneX;i++)newW+=GetPaneWidth(x+i)+BORDERWIDTH;
           newW-=BORDERWIDTH;
-          ::MoveWindow(m_hWndHeader[idxHeader], m_borderRealX[x], m_borderRealY[y], newW, m_headerHeight, TRUE);
+          if(::IsWindow(m_hWndHeader[idxHeader]))
+            ::MoveWindow(m_hWndHeader[idxHeader], m_borderRealX[x], m_borderRealY[y], newW, m_headerHeight, TRUE);
           idxHeader++;
         }
 			}
@@ -378,20 +386,30 @@ public:
       GetClientRect(&rect);
 			if(m_selectBorderX!=-1)
 			{
-				m_borderIdealX[m_selectBorderX]=m_borderRealX[m_selectBorderX]=min((long)(m_borderRealX[m_selectBorderX+1]-BORDERWIDTH*2), max(point.x, (long)(m_borderRealX[m_selectBorderX-1]+BORDERWIDTH*2)));
+				long lowerX = (long)(m_borderRealX[m_selectBorderX-1] + BORDERWIDTH*2);
+				long upperX = (long)m_borderRealX[m_selectBorderX+1] - BORDERWIDTH*2;
+				if(lowerX <= upperX)
+				{
+					m_borderIdealX[m_selectBorderX] = m_borderRealX[m_selectBorderX] = (unsigned int)min(upperX, max(point.x, lowerX));
+				}
 				x3=m_selectBorderX-1;
 				x2 = x3+2;
 			}
 			if(m_selectBorderY!=-1)
 			{
-				m_borderIdealY[m_selectBorderY]=m_borderRealY[m_selectBorderY]=min((long)(m_borderRealY[m_selectBorderY+1]-BORDERWIDTH*2), max(point.y, (long)(m_borderRealY[m_selectBorderY-1]+BORDERWIDTH*2+(m_bHeader?m_headerHeight:0))));
+				long lowerY = (long)(m_borderRealY[m_selectBorderY-1] + BORDERWIDTH*2 + (m_bHeader ? m_headerHeight : 0));
+				long upperY = (long)m_borderRealY[m_selectBorderY+1] - BORDERWIDTH*2;
+				if(lowerY <= upperY)
+				{
+					m_borderIdealY[m_selectBorderY] = m_borderRealY[m_selectBorderY] = (unsigned int)min(upperY, max(point.y, lowerY));
+				}
 				y3=m_selectBorderY-1;
-				y2 = x3+2;
+				y2 = y3+2;
 			}
 			//ATLTRACE("MoveStart:\n");
 			for(int y=y3;y<y2;y++)
       {
-        if(m_headermode==SPLITMODE_TATE)
+        if(m_bHeader && m_headermode==SPLITMODE_TATE && ::IsWindow(m_hWndHeader[y]))
         {
           ::MoveWindow(m_hWndHeader[y], 0, m_borderRealY[y], rect.Width(), m_headerHeight, TRUE);
         }
@@ -404,13 +422,14 @@ public:
 						wnd.MoveWindow(m_borderRealX[x], m_borderRealY[y]+(m_bHeader?m_headerHeight:0), GetPaneWidth(x), GetPaneHeight(y), TRUE);
 						//ATLTRACE("Move(%d,%d)(%d,%d %d,%d)\n", x, y, m_borderIdealX[x], m_borderIdealY[y], GetPaneWidth(x), GetPaneHeight(y));
           }
-          if(m_headermode==SPLITMODE_YOKO)
+          if(m_bHeader && m_headermode==SPLITMODE_YOKO)
           {
             int XPaneStart = x-x%m_numHeaderPaneX;
             int newW=0;
             for(int i=0;i<m_numHeaderPaneX;i++)newW+=GetPaneWidth(XPaneStart+i)+BORDERWIDTH;
             newW-=BORDERWIDTH;
-            ::MoveWindow(m_hWndHeader[x/m_numHeaderPaneX], m_borderRealX[XPaneStart], m_borderRealY[y], newW, m_headerHeight, TRUE);
+            if(::IsWindow(m_hWndHeader[x/m_numHeaderPaneX]))
+              ::MoveWindow(m_hWndHeader[x/m_numHeaderPaneX], m_borderRealX[XPaneStart], m_borderRealY[y], newW, m_headerHeight, TRUE);
           }
 				}
 			}
