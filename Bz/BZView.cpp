@@ -101,10 +101,7 @@ inline ULONGLONG SwapQword(ULONGLONG val)
 void CBZView::OnUpdateEditCut()  { UIEnable(ID_EDIT_CUT, m_bBlock && !m_pDoc->IsReadOnly()); }
 void CBZView::OnUpdateEditPaste()
 {
-  OpenClipboard();
-  UINT cf = EnumClipboardFormats(0);
-  CloseClipboard();
-  UIEnable(ID_EDIT_PASTE, !m_pDoc->IsReadOnly() && cf);
+  UIEnable(ID_EDIT_PASTE, !m_pDoc->IsReadOnly() && ::CountClipboardFormats() != 0);
 }
 void CBZView::OnUpdateEditValue()      { UIEnable(ID_EDIT_VALUE, !m_pDoc->IsReadOnly()); }
 void CBZView::OnUpdateEditSelectAll()  { UIEnable(ID_EDIT_SELECT_ALL, m_pDoc->GetDocSize()!=0); }
@@ -222,7 +219,7 @@ void CBZView::OnJumpFindnext(UINT uNotifyCode, int nID, CWindow wndCtl)
   } else {		//ŒŸõƒ‚[ƒh [abcdef]
     if(charset >= CTYPE_UNICODE) { //CTYPE_UNICODE, CTYPE_JIS, CTYPE_EUC, CTYPE_UTF8, CTYPE_EBCDIC, CTYPE_EPWING, CTYPE_COUNT, CTYPE_BINARY
       nFind = ConvertCharSet(charset, sFind, pFind);
-      if(!pFind || !nFind) return;
+      if(!pFind || !nFind) { if(pFind) MemFree(pFind); return; }
       if(charset == CTYPE_UNICODE) {
         if(dwStart&1) {
           dwStart++;
@@ -374,7 +371,8 @@ void CBZView::OnJumpBase(UINT uNotifyCode, int nID, CWindow wndCtl)
   CInputDlg dlg;
   dlg.m_sValue.Format(_T("%X"), m_pDoc->m_dwBase);
   if(dlg.DoModal() == IDOK) {
-    m_pDoc->m_dwBase = _tcstol(dlg.m_sValue, NULL, 16);
+    m_pDoc->m_dwBase = _tcstoul(dlg.m_sValue, NULL, 16);
+    UpdateDocSize();
     Invalidate(FALSE);
   }
 }
@@ -844,10 +842,12 @@ void CBZView::DrawAddress(UINT64 ofs1)
     DWORD ofsLo = LODWORD(ofs1);
     CStringA str;
     str.Format("%04X:%04X-%04X:%04X", HIWORD(ofsHi), LOWORD(ofsHi), HIWORD(ofsLo), LOWORD(ofsLo));
-    unsigned int idxHead = 20-m_dumpx;
+    unsigned int dumpx = (m_dumpx > 20) ? 20 : m_dumpx;
+    unsigned int idxHead = 20 - dumpx;
     unsigned int keta = GetKeta(ofs1);
     keta += (keta-1)/4;
-    unsigned int lenHide = 20-idxHead-1-keta;
+    unsigned int avail = (20 > idxHead + 1) ? (20 - idxHead - 1) : 0;
+    unsigned int lenHide = (keta < avail) ? (avail - keta) : 0;
     unsigned int idxAddr = idxHead + lenHide;
     LPCSTR pStr = (LPCSTR)str;
 
@@ -1088,7 +1088,7 @@ void CBZView::_OnPaint(WTL::CDCHandle dc, LPRECT lpUpdateRect, BOOL bPrint)
 			}
 			else if(ppppppp1 && (ofs < dwTotalP1 && (*ppppppp != *ppppppp1)))
 				SetColor(TCOLOR_MISMATCH);
-			else if(ppppppp1 && ofs >= dwTotalP1)
+			else if(pDoc1 && ofs >= dwTotalP1)
 				SetColor(TCOLOR_OVERBROTHER);
 			else
 				SetColor();
@@ -1442,7 +1442,7 @@ BOOL CBZView::DrawCaret(int *pScrolldy /*=NULL*/)
 	
 	if(GetMainFrame() && GetMainFrame()->m_bInspectView) {
 		CBZInspectView* pView = dynamic_cast<CBZInspectView*>(GetSubView());
-		pView->Update();
+		if(pView) pView->Update();
 	}
 
 	return bDraw;
@@ -1505,7 +1505,7 @@ void CBZView::OnDoubleClick()	// ### 1.62
 {
 	if(m_dwStruct) {
 		CBZFormView* pView = dynamic_cast<CBZFormView*>(GetSubView());
-		pView->SelchangeListTag();
+		if(pView) pView->SelchangeListTag();
 	} else {
 		OnStatusInfo();
 	}
@@ -1631,7 +1631,7 @@ CString CBZView::GetStatusInfoText()
 			static TCHAR szFmtHexa[] = _T(": 0x%02X (%s)");
 			sResult.Format(_T("%s"), FormatAddress(m_dwCaret));
 
-      if(m_dwCaret+m_nBytes >= dwTotal)return sResult;
+      if(m_dwCaret+m_nBytes > dwTotal)return sResult;
 
       int val = GetValue(m_dwCaret, m_nBytes);
       szFmtHexa[6] = '0'+ m_nBytes * 2;
@@ -1643,7 +1643,7 @@ CString CBZView::GetStatusInfoText()
 		} else if(m_nBytes==8) {
       sResult.Format(_T("%s"), FormatAddress(m_dwCaret));
 
-      if(m_dwCaret+8 >= dwTotal)return sResult;
+      if(m_dwCaret+8 > dwTotal)return sResult;
 
 			ULONGLONG qval = GetValue64(m_dwCaret);
 
@@ -2036,7 +2036,7 @@ WORD CBZView::GetCharCode(WORD c, UINT64 ofs)
 				mode = CMODE_KANJI2;
 			} else
 				c = CHAR_NG;
-		} else if(CMODE_KANJI2) {
+		} else if(mode == CMODE_KANJI2) {
 			c = ' ';
 			mode = CMODE_KANJI1;
 		}
@@ -2067,6 +2067,7 @@ int CBZView::ConvertCharSet2(CharSet charset, LPCWSTR strFind, LPBYTE &buffer)
     if(charset==CTYPE_SJIS)
     {
       strcpy((char *)buffer, sFind);
+      free(sFind);
       return nLenMB;
     }
 		BYTE *p = (LPBYTE)sFind;
@@ -2081,6 +2082,7 @@ int CBZView::ConvertCharSet2(CharSet charset, LPCWSTR strFind, LPBYTE &buffer)
 					*q++ = CHAR_EBCDIC_NG;
 					continue;
 				}
+				if(!*p) break;
 				WORD cjis = _mbcjmstojis(MAKEWORD(*p++, c));
 				if(cjis) {
 					if(charset == CTYPE_EUC) cjis |= 0x8080;
@@ -2134,6 +2136,7 @@ int CBZView::ConvertCharSet(CharSet charset, LPCSTR sFind, LPBYTE &buffer)
 					*q++ = CHAR_EBCDIC_NG;
 					continue;
 				}
+				if(!*p) break;
 				WORD cjis = _mbcjmstojis(MAKEWORD(*p++, c));
 				if(cjis) {
 					if(charset == CTYPE_EUC) cjis |= 0x8080;
@@ -2285,18 +2288,24 @@ BOOL CBZView::LoadEbcDicTable()
 	m_pEbcDic = new char[EBCDIC_COUNT + 1];
 	memset(m_pEbcDic, CHAR_NG, EBCDIC_COUNT);
 	LPSTR q = m_pEbcDic;
-	while(*p &&	q < m_pEbcDic + EBCDIC_COUNT) {
+	while(*p && q < m_pEbcDic + EBCDIC_COUNT) {
 		if(*p == ';') {
-			while(*p++ != '\n') ;
+			while(*p && *p != '\n') p++;
+			if(*p == '\n') p++;
 			continue;
 		}
-		while(*p++ != '\t') ;
-		for_to(i, 16)
+		while(*p && *p != '\t') p++;
+		if(!*p) break;
+		p++;
+		for_to(i, 16) {
+			if(!*p) break;
 			*q++ = *p++;
-		while(*p++ != '\n') ;
+		}
+		while(*p && *p != '\n') p++;
+		if(*p == '\n') p++;
 	}
 	*q++ = '\0';
-	delete pTable;
+	delete[] pTable;
 	return TRUE;
 }
 

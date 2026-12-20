@@ -57,7 +57,7 @@ void CBZCoreData::DeleteView(DWORD dwIndex, BOOL bDelDoc)
     delete pMiniView;
     m_arrMiniToolbarView.RemoveAt(dwIndex);
   }
-  if(bDelDoc)
+  if(bDelDoc && m_arrDoc.GetSize() > (int)dwIndex)
   {
     delete m_arrDoc[dwIndex];
     m_arrDoc.RemoveAt(dwIndex);
@@ -72,7 +72,8 @@ void CBZCoreData::DeleteSubView(DWORD dwIndex)
   {
     CBZSubView *pBZSubView = m_arrSubView[dwIndex];
     ATL::CWindow *pSubView = dynamic_cast<ATL::CWindow *>(pBZSubView);
-    pSubView->DestroyWindow();
+    if(pSubView && ::IsWindow(pSubView->m_hWnd))
+      pSubView->DestroyWindow();
     delete pBZSubView;
     m_arrSubView.RemoveAt(dwIndex);
   }

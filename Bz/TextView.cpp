@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "TextView.h"
 #include "MainFrm.h"
 #include <imm.h>
+#include <stdarg.h>
 #pragma comment( lib, "imm32" )
 
 
@@ -166,7 +167,7 @@ void CTextView::SetTextSize(SIZE cTotal, int nPage)
 void CTextView::SetTextSize(long cTotalX, UINT64 cTotalY)
 {
 	if(!m_pVText || m_cTotalX != cTotalX) {
-		delete m_pVText;
+		delete[] m_pVText;
 		m_pVText = new char[cTotalX+1];
 	}
 	m_cTotalX = cTotalX;
@@ -396,7 +397,7 @@ void CTextView::InvertCaret(POINT pt)
 {
 	if(!options.bSubCursor) return;
 	if(pt.x >= m_ptHome.x && pt.y >= m_ptHome.y) {
-    WTL::CDC cdc = GetDC();
+    WTL::CClientDC cdc(m_hWnd);
 		GridToPixel(pt);
 		cdc.PatBlt(pt.x, pt.y, m_cell.cx, m_cell.cy, DSTINVERT);
 	}
@@ -433,11 +434,13 @@ void CTextView::SetColor(DWORD colText, DWORD colBk)
 
 void CTextView::PutChar(char c, int n)
 {
-	if(!n || m_nText >= m_cTotalX)
+	if(!m_pVText || n <= 0 || m_nText >= m_cTotalX)
   {
     ATLASSERT(FALSE);
     return;
   }
+	int maxWrite = m_cTotalX - m_nText;
+	if(n > maxWrite) n = maxWrite;
 	for_to(i, n)
 		*(m_pVText + m_nText++) = c;
 	*(m_pVText + m_nText) = '\0';
@@ -445,21 +448,36 @@ void CTextView::PutChar(char c, int n)
 
 void CTextView::PutStr(LPCSTR str)
 {
-	lstrcpyA(m_pVText + m_nText, str);
-	m_nText += lstrlenA(str);
+	if(!m_pVText || !str || m_nText >= m_cTotalX) return;
+	int len = lstrlenA(str);
+	int maxWrite = m_cTotalX - m_nText;
+	if(len > maxWrite) len = maxWrite;
+	memcpy(m_pVText + m_nText, str, len);
+	m_nText += len;
+	m_pVText[m_nText] = '\0';
 }
 
 void CTextView::PutStrN(LPCSTR str, int n)
 {
-  if(n==0)return;
-	lstrcpynA(m_pVText + m_nText, str, n+1);
-	m_nText += n;
+	if(!m_pVText || !str || n <= 0 || m_nText >= m_cTotalX) return;
+	int maxWrite = m_cTotalX - m_nText;
+	if(n > maxWrite) n = maxWrite;
+	lstrcpynA(m_pVText + m_nText, str, n + 1);
+	m_nText += lstrlenA(m_pVText + m_nText);
 }
 
 void CTextView::PutFormatStr(LPCSTR fmt, ...)
 {
-//	m_nText += wsprintf(m_pVText+m_nText, str, val);
-	m_nText += wvsprintfA(m_pVText + m_nText, fmt, (va_list)(&fmt + 1));
+	if(!m_pVText || !fmt || m_nText >= m_cTotalX) return;
+	va_list args;
+	va_start(args, fmt);
+	int avail = m_cTotalX - m_nText + 1;
+	int written = _vsnprintf_s(m_pVText + m_nText, avail, _TRUNCATE, fmt, args);
+	va_end(args);
+	if(written > 0)
+		m_nText += written;
+	else if(written < 0)
+		m_nText = m_cTotalX;
 }
 
 void CTextView::PutBegin(WTL::CDCHandle dc)
