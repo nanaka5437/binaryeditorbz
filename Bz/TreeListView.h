@@ -218,7 +218,7 @@ public:
       ATLASSERT(!::IsBadWritePtr(pstrString,cchMax));
       LPTLVITEM pItem = _GetSubItem(hItem, nSubItem);
       if( pItem == NULL ) return FALSE;
-      ::lstrcpyn(pstrString, pItem->pszText, cchMax);
+      ::lstrcpyn(pstrString, pItem->pszText == NULL ? _T("") : pItem->pszText, cchMax);
       return TRUE;
    }
    COLORREF GetSubItemColor(HTREEITEM hItem, int nSubItem, COLORREF* pBackColor)
@@ -324,7 +324,7 @@ public:
    LPTLVITEM _GetSubItem(HTREEITEM hItem, int iSubItem)
    {
       ATLASSERT(hItem);
-      if( iSubItem<0 || iSubItem>m_ctrlHeader.GetItemCount() ) return NULL;
+      if( iSubItem<0 || iSubItem>=m_ctrlHeader.GetItemCount() ) return NULL;
       tMapItem* pVal = m_mapItems.Lookup(hItem);
       ATLASSERT(pVal);
       ATLASSERT(iSubItem < pVal->GetSize());
@@ -946,7 +946,7 @@ public:
                COLORREF clrBack = m_ctrlTree.GetBkColor();
                if( clrBack == CLR_NONE ) clrBack = BZDarkMode::GetSysColor(COLOR_WINDOW);
                dc.SetBkColor(bSelected ? m_clrSelection : clrBack);
-               dc.SetTextColor(clrText);
+               dc.SetTextColor(bSelected ? m_clrSelectionText : clrText);
             }
 
             WTL::CFont font;

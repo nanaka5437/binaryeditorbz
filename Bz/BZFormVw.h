@@ -155,13 +155,15 @@ public:
   {
     m_pDefFile = NULL;
     m_bNoDefFile = FALSE;
+    m_nTagSelect = -1;
+    m_pView = NULL;
     m_iTag = -1;
   }
 
   virtual ~CBZFormView()
   {
     if(m_pDefFile)
-      delete m_pDefFile;	// ##1.5
+      delete[] m_pDefFile;	// ##1.5
   }
 
 public:
@@ -266,6 +268,9 @@ public:
 	{
     m_bTagAll = options.bTagAll;
     DoDataExchange(DDX_LOAD);
+    m_pView = GetBZView();
+    m_headerMember = m_treeListMember.GetHeaderControl();
+    m_treeMember = m_treeListMember.GetTreeControl();
 
     if(!m_pDefFile && !m_bNoDefFile) {
       CString sPath;
@@ -360,7 +365,7 @@ public:
     int cx = size.cx;
     int cy = size.cy;
 
-    if(m_listTag.m_hWnd && m_listTag.m_hWnd) {
+    if(m_listTag.m_hWnd && m_headerMember.m_hWnd) {
       WTL::CRect rForm, rTag, rMember, rStatic;
       GetWindowRect(rForm);
       m_listTag.GetWindowRect(rTag);

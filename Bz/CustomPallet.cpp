@@ -102,7 +102,7 @@ COLORREF SetRGB(int r, int g, int b)
 COLORREF SetRGBA(int r, int g, int b, int a)
 {
   a = limitInt(a, 0, 255);
-  COLORREF c = SetRGB(r,g,b) | ((a & 0xFF)<<24);
+  COLORREF c = (SetRGB(r,g,b) & 0x00FFFFFF) | ((a & 0xFF)<<24);
   return c;
 }
 
@@ -214,7 +214,7 @@ color_t toRGBA(color_t c)
     hsv.hue = c.hsva.hue;
     hsv.saturation = c.hsva.saturation;
     hsv.value = c.hsva.value;
-    c.rgba = hsv2rgb(&hsv) & ((c.hsva.alpha)<<24);
+    c.rgba = hsv2rgb(&hsv) | ((c.hsva.alpha)<<24);
   }
   return c;
 }
@@ -226,7 +226,7 @@ RGBQUAD _RGBAInterpolation(color_t col1, color_t col2, double t)
   c3 = lerpAndLimitInt(c1 & 0xFF, c2 & 0xFF, t, 0, 255) & 0xFF;
   c3 |= (lerpAndLimitInt((c1&0xFF00)>>8, (c2&0xFF00)>>8, t, 0, 255) & 0xFF) << 8;
   c3 |= (lerpAndLimitInt((c1&0xFF0000)>>16, (c2&0xFF0000)>>16, t, 0, 255) & 0xFF) << 16;
-  DWORD a = (lerpAndLimitInt((c1&0xFF000000)>>16, (c2&0xFF000000)>>24, t, 0, 255) & 0xFF) << 24;
+  DWORD a = (lerpAndLimitInt((c1&0xFF000000)>>24, (c2&0xFF000000)>>24, t, 0, 255) & 0xFF) << 24;
   return COLORREF2RGBQUAD(c3|a);
 }
 
@@ -252,7 +252,7 @@ COLORREF alphaBlendCOLORREF(COLORREF c1, COLORREF c2)
   double a1 = GetAlpha(c1);
   double a2 = GetAlpha(c2);
   double a3 = a2 + (1.0-a2) * a1;
-  
+  if(a3 <= 0.0) return 0;
   double x1 = ((1.0-a2)*a1)/a3;
   double x2 = a2/a3;
   double r1 = c1 & 0xFF;
@@ -269,13 +269,13 @@ COLORREF alphaBlendCOLORREF(COLORREF c1, COLORREF c2)
 }
 RGBQUAD alphaBlendRGBQUAD(RGBQUAD c1, RGBQUAD c2)
 {
-  RGBQUAD n;
+  RGBQUAD n = {0};
   double a1 = c1.rgbReserved;
   a1/=255.0;
   double a2 = c2.rgbReserved;
   a2/=255.0;
   double a3 = a2 + (1.0-a2) * a1;
-  
+  if(a3 <= 0.0) return n;
   double x1 = ((1.0-a2)*a1)/a3;
   double x2 = a2/a3;
   double r1 = c1.rgbRed;
@@ -291,10 +291,11 @@ RGBQUAD alphaBlendRGBQUAD(RGBQUAD c1, RGBQUAD c2)
   return n;
 }
 
-void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t col2)
+void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t col2, bool skipStart = false)
 {
   idx1 = limitInt(idx1, 0, 255);
   idx2 = limitInt(idx2, 0, 255);
+  const int start = idx1;
   if(idx1>idx2)
   {
     int idxt=idx1;
@@ -304,7 +305,7 @@ void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t
     col1 = col2;
     col2 = t;
   }
-  pRGB[idx1]=GetRGBQUAD(&col1);
+
   double m = idx2 - idx1;
   color_t c1, c2;
   BOOL bRGB = TRUE;
@@ -319,16 +320,17 @@ void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t
   }
   for(int i=idx1;i<=idx2;i++)
   {
+    if(skipStart && i == start)continue; // shared endpoint already blended
     double t = i-idx1;
     if(0<t)t /= m;
-    if(bRGB)pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _RGBAInterpolation(col1, col2, t));
-    else pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _HSVAInterpolation(col1, col2, t));
+    if(bRGB)pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _RGBAInterpolation(c1, c2, t));
+    else pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _HSVAInterpolation(c1, c2, t));
   }
 }
 
 void ProcPalletCmdArr(CAtlArray<palletcmd_t> *pCmdArr)
 {
-  COLORREF bg = 0xFFFFFFFF;
+  // An explicit background is always a 24-bit COLORREF, including white.
   color_t def = {color_t::RGBA, 0xFF000000};
   ATLTRACE("\nProcPalletCmdArr\n");
   RGBQUAD *pRGB = (RGBQUAD *)pPalletTxt256;
@@ -339,7 +341,7 @@ void ProcPalletCmdArr(CAtlArray<palletcmd_t> *pCmdArr)
     switch(pc->type)
     {
     case palletcmd_t::PCMD_BG:
-      g_bgBmpView = bg = GetCOLORREF(&(pc->c));
+      g_bgBmpView = GetCOLORREF(&(pc->c)) & 0xFFFFFF;
       break;
     case palletcmd_t::PCMD_DEF:
       def = pc->c;
@@ -370,7 +372,7 @@ void ProcPalletCmdArr(CAtlArray<palletcmd_t> *pCmdArr)
       } else {
         for(int i=1;i<n;i++)
         {
-          ColorInterpolation((RGBQUAD *)pPalletTxt256, iArr[i-1], iArr[i], cArr[i-1], cArr[i]);
+          ColorInterpolation((RGBQUAD *)pPalletTxt256, iArr[i-1], iArr[i], cArr[i-1], cArr[i], i > 1);
         }
       }
     }
