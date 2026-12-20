@@ -1,6 +1,6 @@
 #requires -Version 7.0
 param(
-    [Parameter(Mandatory)][ValidatePattern('^(git-[0-9a-f]{12}|v?[0-9]+(\.[0-9]+){1,3}(-[A-Za-z0-9][A-Za-z0-9.-]*)?)$')]
+    [Parameter(Mandatory)][ValidatePattern('^(git-[0-9a-f]{12}|v[0-9]{8}|v?[0-9]+(\.[0-9]+){1,3}(-[A-Za-z0-9][A-Za-z0-9.-]*)?)$')]
     [string]$Version,
     [Parameter(Mandatory)][string]$OutputDirectory
 )
