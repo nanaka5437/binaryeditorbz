@@ -179,11 +179,11 @@ public:
           if(inflateStatus==Z_OK||inflateStatus==Z_STREAM_END)
           {
             CString str;
-            str.Format(_T("0x%08X"), (DWORD)(ofs_inflateStart+i));
+            str.Format(_T("0x%08I64X"), ofs_inflateStart+i);
             m_resultList.InsertItem(++iListIndex, str);
             //	m_resultList.SetItemText(0, 1, "5000");
           }
-          ATLTRACE(_T("BZAnalyzerView(0x%08X) inflateStatus==%d\n"),ofs_inflateStart , inflateStatus);
+          ATLTRACE(_T("BZAnalyzerView(0x%08I64X) inflateStatus==%d\n"),ofs_inflateStart , inflateStatus);
           inflateEnd(&z);
         }
       }
@@ -216,8 +216,8 @@ public:
 
       while(nItem!=-1)
       {
-        unsigned long ulStartAddr = GetAddress(nItem);
-        if(FAILED(SaveFile(pathOutputDir, ulStartAddr, outbuf, outbufsize))) delList.AddHead(nItem);
+        UINT64 startAddr = GetAddress(nItem);
+        if(FAILED(SaveFile(pathOutputDir, startAddr, outbuf, outbufsize))) delList.AddHead(nItem);
         nItem = m_resultList.GetNextItem(nItem, LVNI_BELOW | LVNI_SELECTED);
       }
       free(outbuf);
@@ -247,8 +247,8 @@ public:
 
       for(int i=0; i<itemcount; i++)
       {
-        unsigned long ulStartAddr = GetAddress(i);
-        if(FAILED(SaveFile(pathOutputDir, ulStartAddr, outbuf, outbufsize))) delList.AddHead(i);
+        UINT64 startAddr = GetAddress(i);
+        if(FAILED(SaveFile(pathOutputDir, startAddr, outbuf, outbufsize))) delList.AddHead(i);
       }
       free(outbuf);
 
@@ -261,10 +261,10 @@ public:
     }
   }
 
-  unsigned long GetAddress(int nItem);
+  UINT64 GetAddress(int nItem);
   BOOL MakeExportDir(LPTSTR pathOutputDir, LPCTSTR pathDstFolder);
-  int MakeExportPath(LPTSTR pathOutput, LPCTSTR pathDir, unsigned long ulStartAddr);
-  HRESULT SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAddr, LPBYTE outbuf, unsigned int outbufsize);
+  int MakeExportPath(LPTSTR pathOutput, LPCTSTR pathDir, UINT64 startAddr);
+  HRESULT SaveFile(LPCTSTR pathOutputDir, UINT64 startAddr, LPBYTE outbuf, unsigned int outbufsize);
 
   int GetWindowIdealWidth()
   {

@@ -68,13 +68,13 @@ __inline BOOL IsZlibDeflate(unsigned char firstChar, unsigned char secondChar)
 	return false;
 }
 
-unsigned long CBZAnalyzerView::GetAddress(int nItem)
+UINT64 CBZAnalyzerView::GetAddress(int nItem)
 {
 	TCHAR tmpbuf[20] = {0};
 	int len = m_resultList.GetItemText(nItem, 0, tmpbuf, 19);
 	tmpbuf[19] = _T('\0');
 	if(len < 2) return 0;
-	return _tcstoul(tmpbuf+2, NULL, 16);
+	return _tcstoui64(tmpbuf+2, NULL, 16);
 }
 
 BOOL CBZAnalyzerView::MakeExportDir(LPTSTR pathOutputDir, LPCTSTR pathDstFolder)
@@ -85,13 +85,13 @@ BOOL CBZAnalyzerView::MakeExportDir(LPTSTR pathOutputDir, LPCTSTR pathDstFolder)
 	return ::PathAppend(pathOutputDir, lastDir);
 }
 
-int CBZAnalyzerView::MakeExportPath(LPTSTR pathOutput, LPCTSTR pathDir, unsigned long ulStartAddr)
+int CBZAnalyzerView::MakeExportPath(LPTSTR pathOutput, LPCTSTR pathDir, UINT64 startAddr)
 {
-	return _stprintf_s(pathOutput, _MAX_PATH, _T("%s%08X.bin"), pathDir, ulStartAddr);
+	return _stprintf_s(pathOutput, _MAX_PATH, _T("%s%08I64X.bin"), pathDir, startAddr);
 }
 
 
-HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAddr, LPBYTE outbuf, unsigned int outbufsize)
+HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, UINT64 startAddr, LPBYTE outbuf, unsigned int outbufsize)
 {
 	TCHAR pathOutput[_MAX_PATH];
 
@@ -100,7 +100,7 @@ HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAd
 //	LPBYTE p  = pDoc->GetDocPtr();
   if(!pDoc->IsOpen())return E_FAIL;
 
-	int retMakePath = MakeExportPath(pathOutput, pathOutputDir, ulStartAddr);
+	int retMakePath = MakeExportPath(pathOutput, pathOutputDir, startAddr);
 	FILE *fp;
 	if(retMakePath==-1)
 	{
@@ -135,7 +135,7 @@ HRESULT CBZAnalyzerView::SaveFile(LPCTSTR pathOutputDir, unsigned long ulStartAd
 		goto saveerr;
 	}
 
-	DWORD nextOffset = ulStartAddr;
+	UINT64 nextOffset = startAddr;
 	UINT64 dwFileSize = pDoc->GetDocSize();
   const DWORD dwReadMax = 0x100000;
   LPBYTE pInputBuf = (LPBYTE)malloc(dwReadMax);
