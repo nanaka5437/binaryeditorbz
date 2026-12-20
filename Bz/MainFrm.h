@@ -192,16 +192,18 @@ public:
 
     if(options.ptFrame.x && options.ptFrame.y)
     {
-      WINDOWPLACEMENT wndpl;
-      GetWindowPlacement(&wndpl);
-      if(g_bFirstInstance)
+      WINDOWPLACEMENT wndpl = { sizeof(WINDOWPLACEMENT) };
+      if(GetWindowPlacement(&wndpl))
       {
-        wndpl.rcNormalPosition.left = options.ptFrame.x;
-        int newy = options.ptFrame.y;
-        wndpl.rcNormalPosition.top = (newy<0)?0:newy;
+        if(g_bFirstInstance)
+        {
+          wndpl.rcNormalPosition.left = options.ptFrame.x;
+          int newy = options.ptFrame.y;
+          wndpl.rcNormalPosition.top = (newy<0)?0:newy;
+        }
+        wndpl.rcNormalPosition.bottom = wndpl.rcNormalPosition.top + (options.nSplitView==ID_VIEW_SPLIT_H && options.cyFrame2 ? options.cyFrame2 : options.cyFrame);
+        SetWindowPlacement(&wndpl);
       }
-      wndpl.rcNormalPosition.bottom = wndpl.rcNormalPosition.top + (options.nSplitView==ID_VIEW_SPLIT_H && options.cyFrame2 ? options.cyFrame2 : options.cyFrame);
-      SetWindowPlacement(&wndpl);
     }
 
     {//Toolbar
@@ -301,10 +303,11 @@ public:
 		{
       UpdateLayout();
 		}
-    if(m_pWndSplitter!=NULL && (nType==SIZE_MAXIMIZED || (lastType==SIZE_MAXIMIZED && nType==SIZE_RESTORED)))
+    if(!m_bPrintPreview && m_pWndSplitter!=NULL && (nType==SIZE_MAXIMIZED || (lastType==SIZE_MAXIMIZED && nType==SIZE_RESTORED)))
     {
       ResetSplitter();
-      ResetWindowWidth();
+      if(nType != SIZE_MAXIMIZED)
+        ResetWindowWidth();
     }
     if(nType != SIZE_MINIMIZED && BZDarkMode::IsEnabled())
     {
@@ -556,11 +559,13 @@ public:
   }
   void GetFrameState()
   {
-    WINDOWPLACEMENT wndpl;
-    GetWindowPlacement(&wndpl);
-    options.ptFrame.x = wndpl.rcNormalPosition.left;
-    options.ptFrame.y = wndpl.rcNormalPosition.top;
-    options.nCmdShow = wndpl.showCmd;
+    WINDOWPLACEMENT wndpl = { sizeof(WINDOWPLACEMENT) };
+    if(GetWindowPlacement(&wndpl))
+    {
+      options.ptFrame.x = wndpl.rcNormalPosition.left;
+      options.ptFrame.y = wndpl.rcNormalPosition.top;
+      options.nCmdShow = wndpl.showCmd;
+    }
     options.barState = /*m_wndToolBar.IsWindowVisible()*/1 * BARSTATE_TOOL | /*m_wndStatusBar.IsWindowVisible()*/1 * BARSTATE_STATUS
       | options.barState & (BARSTATE_FULLPATH | BARSTATE_NOFLAT);
   }

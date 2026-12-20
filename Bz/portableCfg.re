@@ -178,9 +178,30 @@ CString ReadStr(uchar *token, uint len)
   CStringA tmpA;
   tmpA.SetString((const char *)token, len);
   CStringW tmpB = CA2W(tmpA, CP_UTF8);
-  tmpB.Replace(L"%", L"%%");
+  // Older writers did not escape backslashes. Preserve their literal text.
+  if(g_cfgVer < 2) return CString(tmpB);
   CString retStr;
-  retStr.Format(tmpB);
+  int nLen = tmpB.GetLength();
+  for(int i = 0; i < nLen; i++)
+  {
+    WCHAR ch = tmpB[i];
+    if(ch == L'\\' && i + 1 < nLen)
+    {
+      WCHAR next = tmpB[++i];
+      switch(next)
+      {
+      case L'\\': retStr.AppendChar(L'\\'); break;
+      case L'"':  retStr.AppendChar(L'"');  break;
+      case L'r':  retStr.AppendChar(L'\r'); break;
+      case L'n':  retStr.AppendChar(L'\n'); break;
+      default:    retStr.AppendChar(L'\\'); retStr.AppendChar(next); break;
+      }
+    }
+    else
+    {
+      retStr.AppendChar(ch);
+    }
+  }
   return retStr;
 }
 
@@ -202,7 +223,7 @@ O	= [0-7];
 D	= [0-9];
 L	= [a-zA-Z_];
 H	= [a-fA-F0-9];
-ESC	= [\\] ([abfnrtv?'"\\] | "x" H+ | O+);
+ESC     = [\\] [^\r\n\x00];
 RGB     = [#] (H {6});
 RGBA    = [#] (H {8});
 */

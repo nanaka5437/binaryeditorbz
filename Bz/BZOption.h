@@ -56,10 +56,13 @@ class CBZOptions
 public:
   void ResetSettings()
   {
-    CRegKey key(HKEY_CURRENT_USER);
-    key.RecurseDeleteKey(_T("Software\\c.mos\\BZ\\Settings"));
-    key.Flush();
-    key.Close();
+    if(bPortableMode)
+    {
+      LoadDefault();
+      SaveToFile();
+      return;
+    }
+    SHDeleteKey(HKEY_CURRENT_USER, _T("Software\\c.mos\\BZ\\Settings"));
     Load();
   }
 
@@ -188,7 +191,7 @@ public:
     memcpy(colWidth2, colWidth2Default, sizeof(colWidth2Default));
     rMargin.SetRect(2000, 2000, 2000, 2000);
 
-    sDumpHeader = _T("DumpHeader");	// ###1.63
+    sDumpHeader.Empty();	// ###1.63
     nDumpPage = 0;
     bQWordAddr = FALSE;
     bClearUndoRedoWhenSave = TRUE;
@@ -203,7 +206,9 @@ public:
     bAddressTooltip = TRUE;
 
     bMiniToolbar = TRUE;
+    lastPalletName.Empty();
     lastSplitView = 0;
+    nSplitView = 0;
     nThemeMode = BZTHEME_SYSTEM;
   }
 
@@ -221,10 +226,14 @@ public:
       break;
     }
 
-    if(bInspectView && bStructView && bAnalyzerView)
+    if(bInspectView)
     {
-      bStructView=false;
-      bAnalyzerView=false;
+      bStructView = FALSE;
+      bAnalyzerView = FALSE;
+    }
+    else if(bStructView)
+    {
+      bAnalyzerView = FALSE;
     }
 
     if(nThemeMode < BZTHEME_SYSTEM || nThemeMode > BZTHEME_DARK)
@@ -243,6 +252,7 @@ public:
   HRESULT WriteFileString(CAtlFile &file, LPCSTR name, CString& val)
   {
     CString t = val;
+    t.Replace(_T("\\"), _T("\\\\"));
     t.Replace(_T("\""), _T("\\\""));
     t.Replace(_T("\r"), _T("\\r"));
     t.Replace(_T("\n"), _T("\\n"));
@@ -318,7 +328,7 @@ public:
     CStringA t = CW2A(_T("/* このファイルがあるとポータブルモードになります。設定はこのファイルへ書きだされます。レジストリには書き込まれません。 */\r\n\r\n"), CP_UTF8);
     file.Write( ((LPCVOID)(LPCSTR)t), t.GetLength());
     
-    WriteFileInt(file, "PortableVersion", 1);
+    WriteFileInt(file, "PortableVersion", 2);
     WriteFileInt(file, "CharSet", charset);
     WriteFileInt(file, "AutoDetect", bAutoDetect);
     WriteFileInt(file, "ByteOrder", bByteOrder);

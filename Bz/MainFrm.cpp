@@ -77,7 +77,7 @@ void CMainFrame::OnUpdateViewBitmap()
 {
   UISetCheck(ID_VIEW_BITMAP, m_bBmpView);
   CBZDoc2* pDoc = GetActiveBZDoc2();
-  UIEnable(ID_VIEW_BITMAP, pDoc->GetDocSize() >= (DWORD)(options.nBmpWidth * (options.nBmpColorWidth/8)) /* && !m_nSplitView*/);
+  UIEnable(ID_VIEW_BITMAP, pDoc != NULL && pDoc->GetDocSize() >= (DWORD)(options.nBmpWidth * (options.nBmpColorWidth/8)) /* && !m_nSplitView*/);
 }
 
 void CMainFrame::OnShowWindow(BOOL bShow, UINT nStatus)
@@ -91,16 +91,20 @@ void CMainFrame::OnShowWindow(BOOL bShow, UINT nStatus)
 void CMainFrame::OnViewSubCursor(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
   options.bSubCursor = !options.bSubCursor;
-  GetActiveBZView()->Invalidate();
+  CBZView *pBZView = GetActiveBZView();
+  if(pBZView) pBZView->Invalidate();
 }
 void CMainFrame::OnViewSyncScroll(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
   options.bSyncScroll = !options.bSyncScroll;
-  GetActiveBZView()->Invalidate();
+  CBZView *pBZView = GetActiveBZView();
+  if(pBZView) pBZView->Invalidate();
 }
 void CMainFrame::OnFileSaveDumpList(UINT uNotifyCode, int nID, CWindow wndCtl) 
 {
-  CString sFileName = GetActiveBZDoc2()->GetFilePath();
+  CBZDoc2 *pDoc = GetActiveBZDoc2();
+  if(!pDoc) return;
+  CString sFileName = pDoc->GetFilePath();
   sFileName += _T(".lst");
 
   WCHAR szOutPath[MAX_PATH] = {0};
@@ -450,7 +454,8 @@ void CMainFrame::_OnViewSplit(int nID)
 
   SwitchActiveBZView();
   ResetWindowWidth();
-  options.lastSplitView = m_nSplitView==ID_VIEW_SPLIT_H ? 0:1;
+  if(m_nSplitView != 0)
+    options.lastSplitView = m_nSplitView==ID_VIEW_SPLIT_H ? 0:1;
 }
 
 LRESULT CMainFrame::OnStatusBarClicked(LPNMHDR pnmh)
@@ -886,6 +891,7 @@ int CMainFrame::GetSubViewIdealWidth(DWORD idx)
 
 void CMainFrame::ResetWindowWidth()
 {
+  if(IsZoomed())return;
   CBZCoreData *pCoreData = CBZCoreData::GetInstance();
   CTamaSplitterWindow *pSplitter = pCoreData->GetSplitterWnd();
   if(pSplitter==NULL)return;
@@ -987,6 +993,7 @@ void CMainFrame::ResetWindowWidth()
 BOOL CMainFrame::OnKeyDownSearchbox(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
   CBZView* pBZView = GetActiveBZView();
+  if(!pBZView)return FALSE;
   BOOL bCtrl  = (GetKeyState(VK_CONTROL) < 0);
   switch (nChar)
   {

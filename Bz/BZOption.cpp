@@ -91,7 +91,7 @@ HRESULT CBZOptions::LoadFromFile()
   ATLTRACE("ParseTerminate\n", type);
   Parse(pParser, 0, s.val);
   ParseFree(pParser, free);
-  delete pFile;
+  delete[] pFile;
 
 #ifdef _DEBUG
 //  if(fpErr)fclose(fpErr);

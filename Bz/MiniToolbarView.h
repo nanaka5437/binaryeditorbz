@@ -59,7 +59,7 @@ public:
   WTL::CComboBox m_combo_encoding;
 	BOOL	m_bReadOnly;
 
-  CMiniToolbarView()
+  CMiniToolbarView() : m_bReadOnly(FALSE)
   {
   }
 
@@ -171,6 +171,7 @@ public:
     if(!pBZView)return;
 
     CBZDoc2 *pDoc = pBZView->m_pDoc;
+    if(!pDoc)return;
     SetFilePath(pDoc->GetFilePath());
     SetSize(pDoc->GetDocSize());
     SetReadOnly(pDoc->IsReadOnly());
