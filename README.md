@@ -43,6 +43,8 @@ $vs = & $vswhere -latest -version '[18.0,19.0)' -products '*' -requires Microsof
 
 起動・ファイルを開く・16進数編集・上書き保存・別名保存・再オープンの実機確認結果は [GUI 動作確認記録](docs/gui-validation.md) にあります。アプリのマニフェストは EXE に埋め込むため、外部の `.exe.manifest` ファイルを配置する必要はありません。
 
+512MiB／4GiB超の読み書き、境界・末尾・UTF16検索、コピー／貼り付けなどの検証と修正は [大容量・主要機能の検証記録](docs/large-file-validation.md) を参照してください。元の Bz に専用の置換・一括置換コマンドはありません。
+
 ### 旧ビルド資材
 
 `Bz/CMakeLists.txt`、`appveyor.yml`、GitLab CI とそのバッチファイルは元プロジェクトの参考資料です。VS 2026 対応の検証対象は上記ソリューションです。旧スクリプトにはツールのインストールや再起動を伴う処理があります。

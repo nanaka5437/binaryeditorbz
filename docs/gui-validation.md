@@ -40,3 +40,5 @@ File comparisons were performed after closing/switching away from the document b
 ## Limits
 
 This is a basic open/edit/save validation. Large files, raw disks, read-only protection, failure recovery on full disks, installers, printing, all search/analysis features, and macOS were not tested. Existing compiler warnings remain. Screenshots of the failed startup, corrected startup and saved GUI states were recorded in the task's output report.
+
+Follow-up: large-file, search, clipboard and read-only checks are recorded in [large-file validation](large-file-validation.md), including two further corrected bugs.

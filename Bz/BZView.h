@@ -712,14 +712,8 @@ private:
 	UCHAR ConvertEbcDic(UCHAR c);
 
 	// Quick Search Algorithm
-	void preQuickSearchWI1(LPCWSTR searchTextW, BYTE nSearchTextW, BYTE *skipTable);
-	UINT64 stristrBinaryW1(LPCWSTR searchTextW, BYTE nSearchTextW, UINT64 dwStart);
-	void preQuickSearchWI4(LPCWSTR searchTextW, DWORD nSearchTextW, DWORD *skipTable);
-	UINT64 stristrBinaryW4(LPCWSTR searchTextW, DWORD nSearchTextW, UINT64 dwStart);
 	UINT64 stristrBinaryW(LPCWSTR searchTextW, DWORD nSearchTextW, UINT64 dwStart);
-	void preQuickSearchAI(LPCSTR searchText, DWORD nSearchText, DWORD *skipTable);
 	UINT64 stristrBinaryA(LPCSTR searchText, UINT64 dwStart);
-	void preQuickSearch(LPBYTE searchByte, unsigned int nSearchByte, DWORD* skipTable);
 	UINT64 strstrBinary(LPBYTE searchByte, unsigned int nSearchByte, UINT64 dwStart);
 
 public:

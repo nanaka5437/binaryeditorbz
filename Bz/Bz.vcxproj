@@ -23,6 +23,7 @@
   <Import Project="VS2026.props" />
   <ItemGroup>
     <ClInclude Include="OffsetExpression.h" />
+    <ClInclude Include="MappedSearch.h" />
   </ItemGroup>
   <ItemGroup>
     <Manifest Include="Bz.exe.manifest" Condition="'$(Platform)'=='Win32'" />

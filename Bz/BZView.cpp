@@ -33,6 +33,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "BZDoc2.h"
 #include "BZView.h"
 #include "OffsetExpression.h"
+#include "MappedSearch.h"
 #include "BZFormVw.h"
 #include "BZInspectView.h"
 #include "BZAnalyzerView.h"
@@ -205,8 +206,9 @@ void CBZView::OnJumpFindnext(UINT uNotifyCode, int nID, CWindow wndCtl)
   //検索モード [# 00 AA BB FF] または [abcdef]
   //CWaitCursor wait;	// ###1.61
 
+  if(m_dwCaret >= dwTotal) return;
   UINT64 dwStart = m_dwCaret + 1;
-  if(dwStart >= dwTotal-1)return;
+  if(dwStart >= dwTotal) return;
 
   UINT64 dwRetAddress = _UI64_MAX;//err
 
@@ -2330,152 +2332,24 @@ void CBZView::ReCreateRestore()
 
 
 // Quick Search Algorithm
-void CBZView::preQuickSearchWI1(LPCWSTR searchTextW, BYTE nSearchTextW, BYTE *skipTable)
+UINT64 CBZView::stristrBinaryW(LPCWSTR text, DWORD count, UINT64 start)
 {
-	for(int j=0;j<0x10000;j++)skipTable[j] = nSearchTextW+1;
-	WORD wc;
-	for(DWORD i=0;i<nSearchTextW;i++)
-	{
-		wc = searchTextW[i];
-		skipTable[wc] = nSearchTextW - i;
-		if('A' <= wc && wc <= 'Z')		skipTable[wc+0x20] = nSearchTextW - i;
-		else if('a' <= wc && wc <= 'z')	skipTable[wc-0x20] = nSearchTextW - i;
-	}
+    return BzSearch::Find(text, count, start, GetFileSize(),
+        [this](uint64_t offset, size_t bytes) { return m_pDoc->CacheForce(offset, bytes); },
+        BzSearch::AsciiIgnoreCase());
 }
-UINT64 CBZView::stristrBinaryW1(LPCWSTR searchTextW, BYTE nSearchTextW, UINT64 dwStart)
+UINT64 CBZView::stristrBinaryA(LPCSTR text, UINT64 start)
 {
-	BYTE *skipTable = (BYTE *)malloc(0x10000);
-	if(skipTable==NULL)return _UI64_MAX; //error
-	preQuickSearchWI1(searchTextW, nSearchTextW, skipTable);
-
-	DWORD dwNeedSize = (nSearchTextW+1)*2;
-	UINT64 dwCurrent=dwStart;
-  m_pDoc->Cache(dwStart);
-  UINT64 dwTotal = GetFileSize();
-	while(dwCurrent < dwTotal-2)
-	{
-    LPBYTE p = m_pDoc->CacheForce(dwCurrent, dwNeedSize);
-    if(!p)break;//err
-    if(wcsnicmp(searchTextW, (const wchar_t*)p, nSearchTextW)==0)
-    {
-      free(skipTable);
-      return dwCurrent;
-    }
-		dwCurrent += skipTable[p[nSearchTextW]]*2;
-	}
-  free(skipTable);
-	return _UI64_MAX; // error
+    return BzSearch::Find(reinterpret_cast<const unsigned char*>(text), strlen(text), start, GetFileSize(),
+        [this](uint64_t offset, size_t bytes) { return m_pDoc->CacheForce(offset, bytes); },
+        BzSearch::AsciiIgnoreCase());
 }
-void CBZView::preQuickSearchWI4(LPCWSTR searchTextW, DWORD nSearchTextW, DWORD *skipTable)
+UINT64 CBZView::strstrBinary(LPBYTE bytes, unsigned int count, UINT64 start)
 {
-	for(int j=0;j<0x10000;j++)skipTable[j] = nSearchTextW+1;
-	WORD wc;
-	for(DWORD i=0;i<nSearchTextW;i++)
-	{
-		wc = searchTextW[i];
-		skipTable[wc] = nSearchTextW - i;
-		if('A' <= wc && wc <= 'Z')		skipTable[wc+0x20] = nSearchTextW - i;
-		else if('a' <= wc && wc <= 'z')	skipTable[wc-0x20] = nSearchTextW - i;
-	}
+    return BzSearch::Find(bytes, count, start, GetFileSize(),
+        [this](uint64_t offset, size_t size) { return m_pDoc->CacheForce(offset, size); },
+        BzSearch::Exact());
 }
-UINT64 CBZView::stristrBinaryW4(LPCWSTR pSearchTextW, DWORD nSearchTextW, UINT64 dwStart)
-{
-	DWORD *skipTable = (DWORD *)malloc(0x10000 * sizeof(DWORD));
-	if(skipTable==NULL)return _UI64_MAX; //error
-	preQuickSearchWI4(pSearchTextW, nSearchTextW, skipTable);
-
-	DWORD dwNeedSize = (nSearchTextW+1)*2;
-	UINT64 dwCurrent=dwStart;
-  m_pDoc->Cache(dwStart);
-  UINT64 dwTotal = GetFileSize();
-	while(dwCurrent < dwTotal-2)
-	{
-    LPBYTE p = m_pDoc->CacheForce(dwCurrent, dwNeedSize);
-    if(!p)break;//err
-		if(wcsnicmp(pSearchTextW, (const wchar_t*)p, nSearchTextW)==0)
-		{
-      free(skipTable);
-      return dwCurrent;
-    }
-		dwCurrent += skipTable[p[nSearchTextW]]*2;
-	}
-  free(skipTable);
-  return _UI64_MAX; // error
-}
-UINT64 CBZView::stristrBinaryW(LPCWSTR searchTextW, DWORD nSearchTextW, UINT64 dwStart)
-{
-	if(nSearchTextW < 0xFF)
-		return stristrBinaryW1(searchTextW, nSearchTextW, dwStart);
-	else
-		return stristrBinaryW4(searchTextW, nSearchTextW, dwStart);
-}
-void CBZView::preQuickSearchAI(LPCSTR searchText, DWORD nSearchText, DWORD *skipTable)
-{
-	for(int j=0;j<0x100;j++)skipTable[j] = nSearchText+1;
-	BYTE ch;
-	for(DWORD i=0;i<nSearchText;i++)
-	{
-		ch = searchText[i];
-		skipTable[ch] = nSearchText - i;
-		if('A' <= ch && ch <= 'Z')		skipTable[ch+0x20] = nSearchText - i;
-		else if('a' <= ch && ch <= 'z')	skipTable[ch-0x20] = nSearchText - i;
-	}
-}
-UINT64 CBZView::stristrBinaryA(LPCSTR pSearchText, UINT64 dwStart)
-{
-	DWORD *skipTable = (DWORD *)malloc(0x100 * sizeof(DWORD));
-	if(skipTable==NULL)return _UI64_MAX; //error
-	
-	DWORD nSearchText = strlen(pSearchText);
-	preQuickSearchAI(pSearchText, nSearchText, skipTable);
-	UINT64 dwCurrent=dwStart;
-  m_pDoc->Cache(dwStart);
-  UINT64 dwTotal = GetFileSize();
-	while(dwCurrent < dwTotal-1)
-	{
-    LPBYTE p = m_pDoc->CacheForce(dwCurrent, nSearchText+1); //なんで+1なのかな？？？保留
-    if(!p)break;//err
-
-		if(strnicmp(pSearchText, (const char*)p, nSearchText)==0)
-		{
-      free(skipTable);
-      return dwCurrent;
-    }
-		dwCurrent += skipTable[p[nSearchText]];
-	}
-  free(skipTable);
-	return _UI64_MAX; // error
-}
-void CBZView::preQuickSearch(LPBYTE pSearchByte, unsigned int nSearchByte, DWORD* skipTable)
-{
-	for(int j=0;j<0x100;j++)skipTable[j] = nSearchByte+1;
-	for(DWORD i=0;i<nSearchByte;i++)skipTable[pSearchByte[i]] = nSearchByte - i;
-}
-UINT64 CBZView::strstrBinary(LPBYTE pSearchStr, unsigned int nSearchStr, UINT64 dwStart)
-{
-	DWORD *skipTable = (DWORD *)malloc(0x100 * sizeof(DWORD));
-	if(skipTable==NULL)return _UI64_MAX; //error
-	
-  preQuickSearch(pSearchStr, nSearchStr, skipTable);
-  UINT64 dwCurrent=dwStart;
-  m_pDoc->Cache(dwStart);
-  UINT64 dwTotal = GetFileSize();
-  while(dwCurrent < dwTotal-1)
-  {
-    LPBYTE p = m_pDoc->CacheForce(dwCurrent, nSearchStr+1); //なんで+1なのかな？？？保留
-    if(!p)break;//err
-
-    if(memcmp(pSearchStr, p, nSearchStr)==0)
-    {
-      free(skipTable);
-      return dwCurrent;
-    }
-    dwCurrent += skipTable[p[nSearchStr]];
-  }
-  free(skipTable);
-  return _UI64_MAX; // error
-}
-
 UINT64 CBZView::GetFileSize() { return m_pDoc ? m_pDoc->GetDocSize() : 0; }
 
 int CBZView::GetWindowIdealWidth()
