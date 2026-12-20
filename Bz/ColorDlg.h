@@ -133,13 +133,13 @@ public:
 
 	LRESULT OnCtlColor(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	{
-		HBRUSH hbr;
+		HBRUSH hbr = NULL;
 		WTL::CDCHandle dc((HDC)wParam);
 
 		if((HWND)lParam == GetDlgItem(IDC_SAMPLE))
 		{
 			int iSel = 	m_listParts.GetCurSel();
-			if(iSel != LB_ERR) {
+			if(iSel != LB_ERR && iSel >= 0 && iSel < TCOLOR_COUNT) {
 				COLORREF rgbText = GetSystemColor(m_colors[iSel][0]);
 				COLORREF rgbBack = GetSystemColor(m_colors[iSel][1]);
 				COLORREF rgbBG = GetSystemColor(m_colors[TCOLOR_TEXT][1]);
@@ -149,9 +149,10 @@ public:
 				hbr = (HBRUSH)m_brush;
 				dc.SetTextColor(rgbText);
 				dc.SetBkColor(rgbBack);
-				dc.SelectFont(*m_pSampleFont);
+				if(m_pSampleFont)
+					dc.SelectFont(*m_pSampleFont);
+				return (LRESULT)hbr;
 			}
-			return (LRESULT)hbr;
 		}
 
 		if(BZDarkMode::IsEnabled())
@@ -189,6 +190,7 @@ public:
 	void OnSelEndOkTextColor(UINT uNotifyCode, int nID, CWindow wndCtl)
 	{
 		int iSel = 	m_listParts.GetCurSel();
+		if(iSel < 0 || iSel >= TCOLOR_COUNT) return;
 		m_colors[iSel][0] = m_cbTextColor.GetSelColor();
 		m_cbTextColor.Invalidate();
 		::InvalidateRect(GetDlgItem(IDC_SAMPLE), NULL, TRUE);
@@ -197,6 +199,7 @@ public:
 	void OnSelEndOkBackColor(UINT uNotifyCode, int nID, CWindow wndCtl)
 	{
 		int iSel = 	m_listParts.GetCurSel();
+		if(iSel < 0 || iSel >= TCOLOR_COUNT) return;
 		m_colors[iSel][1] = m_cbBackColor.GetSelColor();
 		m_cbBackColor.Invalidate();
 		::InvalidateRect(GetDlgItem(IDC_SAMPLE), NULL, TRUE);

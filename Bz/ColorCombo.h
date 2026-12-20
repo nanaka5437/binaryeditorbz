@@ -98,6 +98,7 @@ public:
 
 	void _DrawItem(int iItem, HDC hdc, WTL::CRect &rcItem, BOOL bSelected)
 	{
+		if(iItem < 0) return;
 		WTL::CDCHandle dc(hdc);
 		dc.FillSolidRect(rcItem, BZDarkMode::IsDarkMode() ? BZDarkMode::GetCtrlBackgroundColor() : RGB(255, 255, 255));
 
@@ -127,9 +128,10 @@ public:
 			dc.SetBkMode(TRANSPARENT);
 			WTL::CFont font;
 			font.CreatePointFont(90, _T(""));
-			dc.SelectFont(font);
+			HFONT hOldFont = dc.SelectFont(font);
 			dc.SetTextColor(rgb ^ 0xFFFFFF);
 			dc.DrawText(sLabel, (int)sLabel.GetLength(), rcItem, DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_EXTERNALLEADING);
+			dc.SelectFont(hOldFont);
 		}
 
 		if (bSelected)
@@ -189,6 +191,7 @@ public:
 			return m_rgbOther;
 		}
 		if(iSel == MAX_COLORS + m_bOther) return m_rgbAuto;
+		if(iSel < 0 || iSel >= MAX_COLORS) return RGB(0, 0, 0);
 		return colors[iSel];
 	}
 };
