@@ -353,7 +353,7 @@ void CBZView::OnEditRedo(UINT uNotifyCode, int nID, CWindow wndCtl)
   }
 void CBZView::OnEditPaste(UINT uNotifyCode, int nID, CWindow wndCtl)
   {
-    DWORD dwPaste = m_pDoc->PasteFromClipboard(m_dwCaret, m_bIns);
+    UINT64 dwPaste = m_pDoc->PasteFromClipboard(m_dwCaret, m_bIns);
     if(dwPaste) {
       m_dwOldCaret = m_dwCaret;
       m_dwCaret = dwPaste;
@@ -1793,20 +1793,15 @@ void CBZView::CutOrCopy(CutMode mode)
 	UINT64 qwSize = BlockEnd() - dwPtr;
 	if(mode != EDIT_DELETE)
   {
-    DWORD dwSize = qwSize & 0xFFFFffff;
-    if(qwSize > 0xFFFFffff)
+    if(qwSize > MAXDWORD)
     {
-      dwSize = 0xFFFFffff;
-      MessageBox(_T("コピーできる最大サイズを超えました。最大0xFFFFFFFFバイトまでコピーされます。削除は全範囲削除されます。"), _T("Error"));
+      BZDarkMode::MessageBoxDark(m_hWnd, _T("コピーできる最大サイズは0xFFFFFFFFバイトです。"), _T("Error"), MB_OK);
+      return;
     }
-		if(!m_pDoc->CopyToClipboard(dwPtr, dwSize))
+    if(!m_pDoc->CopyToClipboard(m_hWnd, dwPtr, static_cast<DWORD>(qwSize)))
     {
-      BZDarkMode::MessageBoxDark(m_hWnd, _T("コピー失敗しました"), _T("Error"), MB_OK);
-      if(mode==EDIT_CUT)
-      {
-        ATLASSERT(FALSE);
-        return;//Failed
-      }
+      BZDarkMode::MessageBoxDark(m_hWnd, _T("コピーに失敗しました。"), _T("Error"), MB_OK);
+      return;
     }
   }
   if(mode != EDIT_COPY)

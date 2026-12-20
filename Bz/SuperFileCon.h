@@ -199,7 +199,7 @@ public:
   }
 
   // Open/Overwrite/Save to another file
-  BOOL Open(LPCTSTR lpszPathName)
+  BOOL Open(LPCTSTR lpszPathName, const CSuperFileCon* current = nullptr)
   {
     ATLTRACE("SuperFileCon::Open\n");
     //CWaitCursor wait;
@@ -209,12 +209,28 @@ public:
     {
       if (FAILED(file.Create(lpszPathName, GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING))) //Retry open (Read-Only)
       {
-        //LastErrorMessageBox();
-        return FALSE; //Failed open
+        // A writable document denies other writers, including another normal
+        // open by this process. Only reuse the handle for the same disk file.
+        if(!current || !current->m_file.m_h)return FALSE;
+        CAtlFile probe;
+        BY_HANDLE_FILE_INFORMATION oldInfo{}, newInfo{};
+        if(FAILED(probe.Create(lpszPathName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING)) ||
+           !::GetFileInformationByHandle(current->m_file.m_h, &oldInfo) ||
+           !::GetFileInformationByHandle(probe.m_h, &newInfo) ||
+           oldInfo.dwVolumeSerialNumber != newInfo.dwVolumeSerialNumber ||
+           oldInfo.nFileIndexHigh != newInfo.nFileIndexHigh ||
+           oldInfo.nFileIndexLow != newInfo.nFileIndexLow ||
+           !(oldInfo.nFileIndexHigh || oldInfo.nFileIndexLow))return FALSE;
+        HANDLE duplicate = nullptr;
+        if(!::DuplicateHandle(::GetCurrentProcess(), current->m_file.m_h, ::GetCurrentProcess(),
+                              &duplicate, 0, FALSE, DUPLICATE_SAME_ACCESS))return FALSE;
+        file.Attach(duplicate);
+        bReadOnly = current->m_bReadOnly;
       }
-      bReadOnly = TRUE;
+      else bReadOnly = TRUE;
     }
-    UINT64 dwFileSize = _GetFileLength(&file);
+    UINT64 dwFileSize = 0;
+    if(FAILED(file.GetSize(dwFileSize)))return FALSE;
 
     _DeleteContents();
     if (dwFileSize != 0)
