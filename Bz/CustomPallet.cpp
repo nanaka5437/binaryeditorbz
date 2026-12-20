@@ -291,10 +291,11 @@ RGBQUAD alphaBlendRGBQUAD(RGBQUAD c1, RGBQUAD c2)
   return n;
 }
 
-void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t col2)
+void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t col2, bool skipStart = false)
 {
   idx1 = limitInt(idx1, 0, 255);
   idx2 = limitInt(idx2, 0, 255);
+  const int start = idx1;
   if(idx1>idx2)
   {
     int idxt=idx1;
@@ -304,7 +305,7 @@ void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t
     col1 = col2;
     col2 = t;
   }
-  pRGB[idx1]=GetRGBQUAD(&col1);
+
   double m = idx2 - idx1;
   color_t c1, c2;
   BOOL bRGB = TRUE;
@@ -319,6 +320,7 @@ void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t
   }
   for(int i=idx1;i<=idx2;i++)
   {
+    if(skipStart && i == start)continue; // shared endpoint already blended
     double t = i-idx1;
     if(0<t)t /= m;
     if(bRGB)pRGB[i]=alphaBlendRGBQUAD(pRGB[i], _RGBAInterpolation(c1, c2, t));
@@ -328,7 +330,7 @@ void ColorInterpolation(RGBQUAD *pRGB, int idx1, int idx2, color_t col1, color_t
 
 void ProcPalletCmdArr(CAtlArray<palletcmd_t> *pCmdArr)
 {
-  COLORREF bg = 0xFFFFFFFF;
+  // An explicit background is always a 24-bit COLORREF, including white.
   color_t def = {color_t::RGBA, 0xFF000000};
   ATLTRACE("\nProcPalletCmdArr\n");
   RGBQUAD *pRGB = (RGBQUAD *)pPalletTxt256;
@@ -339,7 +341,7 @@ void ProcPalletCmdArr(CAtlArray<palletcmd_t> *pCmdArr)
     switch(pc->type)
     {
     case palletcmd_t::PCMD_BG:
-      g_bgBmpView = bg = GetCOLORREF(&(pc->c));
+      g_bgBmpView = GetCOLORREF(&(pc->c)) & 0xFFFFFF;
       break;
     case palletcmd_t::PCMD_DEF:
       def = pc->c;
@@ -370,7 +372,7 @@ void ProcPalletCmdArr(CAtlArray<palletcmd_t> *pCmdArr)
       } else {
         for(int i=1;i<n;i++)
         {
-          ColorInterpolation((RGBQUAD *)pPalletTxt256, iArr[i-1], iArr[i], cArr[i-1], cArr[i]);
+          ColorInterpolation((RGBQUAD *)pPalletTxt256, iArr[i-1], iArr[i], cArr[i-1], cArr[i], i > 1);
         }
       }
     }

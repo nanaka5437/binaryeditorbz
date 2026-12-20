@@ -193,7 +193,7 @@ HRESULT CBZBmpView2::LoadTxtPallet256(DWORD *pRGB, LPCTSTR path)
   s.cur = pFile;
   s.lim = pFile+lenPlusSpace;
   s.eof = pFile+len;
-  g_bgBmpView = 0xFFFFFFFF;
+
 
 #ifdef _DEBUG
   //  FILE *fpErr = fopen("err.txt", "w");
@@ -218,6 +218,7 @@ HRESULT CBZBmpView2::LoadTxtPallet256(DWORD *pRGB, LPCTSTR path)
 
 void CBZBmpView2::OnInitialUpdate()
 {
+  g_bgBmpView = 0xFFFFFFFF;
   CBZDoc2* pDoc = GetBZDoc2();
   UINT64 dwTotal = pDoc->GetDocSize();
   if(dwTotal < (DWORD)options.nBmpWidth)
