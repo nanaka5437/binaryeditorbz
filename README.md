@@ -1,38 +1,50 @@
-[![Build status](https://ci.appveyor.com/api/projects/status/ran1b146csojgck3?svg=true)](https://ci.appveyor.com/project/tamachan/binaryeditorbz-qxxwa)
+# Binary Editor Bz
 
-## [�_�E�����[�h�ֈړ���](https://gitlab.com/devill.tamachan/binaryeditorbz/-/releases)
+バイナリエディタ Bz の個人用プライベートリポジトリです。
+[GitLab のオリジナル](https://gitlab.com/devill.tamachan/binaryeditorbz)から、Git の履歴とタグを保持して移行しています。
 
-## [�w���v�ֈړ���](http://devil-tamachan.github.io/BZDoc/)
+## 出典
 
-[c.mos����](http://www.vcraft.jp/)��A[Binary Editor Bz](http://www.vcraft.jp/soft/bz.html)�̉����łł� 
-c.mos����̂��D�ӂŃ\�[�X�������܂����B�����tamachan���������܂����B 
+- 原作者: c.mos 氏（[公式サイト](http://www.vcraft.jp/soft/bz.html)）
+- 改良・メンテナンス: tamachan 氏
+- 移行元コミット: `e5171c04ec037a28fe666c4d73a159cedc769c99`
+- 元の README: [README.upstream.md](README.upstream.md)（元の文字コードを保持）
+- ヘルプ: [Bz ドキュメント](http://devil-tamachan.github.io/BZDoc/)
 
-![](https://gitlab.com/devill.tamachan/BZDoc/raw/master/site/image/bzscratch6.png)
+## ディレクトリ
 
-����̃A�b�v�f�[�g�\��F
+| パス | 内容 |
+| --- | --- |
+| `Bz/` | Windows 版ソース、Visual Studio プロジェクト、CMake、リソース |
+| `Bz/htm/` | ヘルプと配布条件 |
+| `Bz/NSIS/` | インストーラー定義 |
+| `MacOSX/` | macOS 版ソースと Xcode プロジェクト |
+| `HP/` | 元プロジェクトの画像・資料 |
 
- * 1.9.X (�ߓ�) - �@�\�ǉ��A�o�O�C���A�œK��
- * 2.0 (����) - ���肵����E�E�E
- * X.X (����) - RAW�f�B�X�N�T�|�[�g�Ƃ��@�\�ǉ��Ƃ�
- * Fill�̍���/�ȃ�������
- * �L���b�V����HDD�֑ޔ������A��������Ԉȏ�̕ҏW���\�ɂ���@�\
- * �Q�ȏ�̕����\��
- * �o�O�C��
- * BMP�\���̋���
- * ���ƃ`�}�`�}�Ƃ����@�\
- * �p��Ń��\�[�X�̕�C
+## ビルドについて
 
-�D��x��F
+元プロジェクトのビルド設定をそのまま保持しています。今回の移行では、アプリケーションのソースや依存ライブラリは変更していません。ビルドと動作は未検証です。
 
- * HTML5�փ|�[�g
+Windows 向けの設定は `Bz/Bz.sln`、`Bz/CMakeLists.txt`、`appveyor.yml`、`GitlabCI.bat` などにあります。設定により Visual Studio のバージョンが異なり、古いツールセットを指定するプロジェクトもあります。ATL、WTL、zlib などの依存関係の設定が必要です。
 
+WTL のアーカイブ、zlib の静的ライブラリ、テスト用ライブラリ、コード生成ツールは、元から追跡されているビルド資材として保持しています。
 
-�o�O���|�[�g�A�v�]�� [Issues](https://gitlab.com/devill.tamachan/binaryeditorbz/issues) �ւǂ��� 
+既存の CI 設定とバッチファイルは元プロジェクトの参考資料です。GitHub Actions の設定はありません。古い CI スクリプトにはツールのインストールや再起動を伴う処理があるため、内容を確認してから使用してください。
 
-�� Bz1.9.8
+## Git の運用
 
-![](https://gitlab.com/devill.tamachan/binaryeditorbz/raw/master/HP/bzscr20151222.png)
+- `origin`: 個人用 GitHub リポジトリ
+- `upstream`: 元の GitLab リポジトリ
+- 既定ブランチ: `master`（移行元に合わせて保持）
+- `wiki` ブランチと既存タグも保持
 
- MacOSX�ł̃X�N���[���V���b�g20130606
+```powershell
+git fetch upstream --tags
+git status
+git push origin master
+```
 
-![](https://gitlab.com/devill.tamachan/binaryeditorbz/raw/master/HP/macalpha20130606.png)
+## 配布条件
+
+元の著作権表示・配布条件・同梱ライブラリの文書を保持しています。
+[元の配布条件](Bz/htm/license.htm)を参照してください。この移行で新しいライセンスは付与していません。
