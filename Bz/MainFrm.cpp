@@ -215,9 +215,23 @@ void CMainFrame::OnFilePrint(UINT uNotifyCode, int nID, CWindow wndCtl)
   ::GlobalFree(dlg.m_pdex.hDevNames);
 }
 
+class CBZPageSetupDialog : public WTL::CPageSetupDialogImpl<CBZPageSetupDialog>
+{
+public:
+  BEGIN_MSG_MAP(CBZPageSetupDialog)
+    MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
+  END_MSG_MAP()
+
+  LRESULT OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& /*bHandled*/)
+  {
+    BZDarkMode::ApplyToDialog(m_hWnd);
+    return 0;
+  }
+};
+
 void CMainFrame::OnFilePrintSetup(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
-  WTL::CPageSetupDialog dlg;
+  CBZPageSetupDialog dlg;
 
   dlg.m_psd.hDevMode = m_devmodeCur.CopyToHDEVMODE();
   dlg.m_psd.hDevNames = m_printerCur.CopyToHDEVNAMES();

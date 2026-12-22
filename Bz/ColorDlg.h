@@ -64,7 +64,9 @@ public:
 		COMMAND_ID_HANDLER_EX(IDCANCEL, OnCancel)
 		COMMAND_ID_HANDLER_EX(IDAPPLY, OnApply)
 		COMMAND_HANDLER_EX(IDC_PARTSLIST, LBN_SELCHANGE, OnSelchangePartslist)
+		MESSAGE_HANDLER_EX(WM_DRAWITEM, OnDrawItem)
 		MESSAGE_HANDLER_EX(WM_CTLCOLORDLG, OnCtlColorDlg)
+		MESSAGE_HANDLER_EX(WM_CTLCOLORBTN, OnCtlColorDlg)
 		MESSAGE_HANDLER_EX(WM_CTLCOLORSTATIC, OnCtlColor)
 		MESSAGE_HANDLER_EX(WM_CTLCOLORLISTBOX, OnCtlColorListbox)
 		MESSAGE_HANDLER_EX(WM_CTLCOLOREDIT, OnCtlColorEdit)
@@ -160,6 +162,16 @@ public:
 			return BZDarkMode::OnCtlColorStatic((HDC)wParam, (HWND)lParam);
 		}
 
+		SetMsgHandled(FALSE);
+		return 0;
+	}
+
+	// In dark mode the selected color is drawn through the parent of the combo box.
+	LRESULT OnDrawItem(UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		HWND hItem = ((LPDRAWITEMSTRUCT)lParam)->hwndItem;
+		if(hItem == m_cbTextColor.m_hWnd || hItem == m_cbBackColor.m_hWnd)
+			return ::SendMessage(hItem, uMsg, wParam, lParam);
 		SetMsgHandled(FALSE);
 		return 0;
 	}
