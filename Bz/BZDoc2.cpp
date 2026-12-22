@@ -315,9 +315,9 @@ BOOL CBZDoc2::OnFileOpen(LPCTSTR lpszPathName, HWND hWnd)
 BOOL CBZDoc2::SaveDocument(LPCTSTR lpszPathName, HWND hWnd)
 {
   if(lpszPathName ? m_pSFC->SaveAs(lpszPathName) : m_pSFC->Save())return TRUE;
-  if(!m_pSFC->IsJournalFailed())return FALSE;
+  if(!m_pSFC->IsProtectionFailed())return FALSE;
   CString msg;
-  msg.LoadString(IDS_ASK_SAVE_NO_JOURNAL);
+  msg.LoadString(IDS_ASK_SAVE_UNPROTECTED);
   return BZDarkMode::MessageBoxDark(hWnd, msg, m_pSFC->GetFilePath(), MB_YESNO | MB_ICONWARNING) == IDYES && m_pSFC->Save(TRUE);
 }
 

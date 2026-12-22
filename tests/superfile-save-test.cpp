@@ -47,6 +47,18 @@ static bool DocIs(CSuperFileCon& doc, const Bytes& expected)
     return data.empty() || (doc.Read(data.data(), 0, data.size()) && data == expected);
 }
 
+// Deletes temporary files of interrupted saves and returns their number.
+static int DeleteTemps()
+{
+    WIN32_FIND_DATAW found;
+    HANDLE find = FindFirstFileW(L"~bz*.tmp", &found);
+    if(find == INVALID_HANDLE_VALUE)return 0;
+    int count = 0;
+    do { count += DeleteFileW(found.cFileName) != FALSE; } while(FindNextFileW(find, &found));
+    FindClose(find);
+    return count;
+}
+
 static int CountFiles()
 {
     WIN32_FIND_DATAW found;
@@ -109,12 +121,15 @@ static bool TruncateFailure(BOOL clearUndo)
     void* view = mapping ? MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0) : NULL;
     CHECK(view);
     const bool saved = doc.Save() != FALSE;
+    const bool untouched = doc.IsProtectionFailed() && FileIs(SRC, original) && DocIs(doc, expected);
+    const bool savedUnprotected = doc.Save(TRUE) != FALSE;
     const bool intact = DocIs(doc, expected);
     const bool modified = doc.IsModified() != FALSE;
     UnmapViewOfFile(view);
     CloseHandle(mapping);
     reader.Close();
-    CHECK(!saved);
+    CHECK(!saved && untouched);
+    CHECK(!savedUnprotected);
     CHECK(intact);
     CHECK(modified);
     CHECK(doc.Save() && !doc.IsModified());
@@ -223,7 +238,7 @@ static bool RandomEdits(BOOL clearUndo, unsigned seed)
         else
         {
             if(op == 11)current = current == SRC ? DST : SRC;
-            CHECK(op == 11 ? doc.SaveAs(current) : doc.Save());
+            CHECK(op == 11 ? doc.SaveAs(current) : doc.Save(random() & 1));
             CHECK(!doc.IsModified() && FileIs(current, model) && !Exists(JOURNAL));
             if(clearUndo) { undo.clear(); redo.clear(); }
         }
@@ -278,21 +293,22 @@ static bool EditTwice(CSuperFileCon& doc, Bytes& data)
 static int g_crashStep;
 static void CrashAt(int step) { if(step == g_crashStep)TerminateProcess(GetCurrentProcess(), 77); }
 
-static int CrashChild(int step)
+static bool EditLength(CSuperFileCon& doc, Bytes& data, int kind);
+static int CrashChild(int step, int kind)
 {
     CSuperFileCon doc;
     Bytes data = Pattern(200000);
     g_crashStep = step;
     g_savePoint = CrashAt;
-    if(doc.Open(SRC) && EditTwice(doc, data))doc.Save();
+    if(doc.Open(SRC) && (kind < 0 ? EditTwice(doc, data) : EditLength(doc, data, kind)))doc.Save();
     return 1;
 }
 
-static bool RunCrashChild(int step)
+static bool RunCrashChild(int step, int kind = -1)
 {
     WCHAR exe[MAX_PATH], command[MAX_PATH + 40];
     GetModuleFileNameW(NULL, exe, MAX_PATH);
-    swprintf_s(command, L"\"%s\" crash-child %d", exe, step);
+    swprintf_s(command, L"\"%s\" crash-child %d %d", exe, step, kind);
     STARTUPINFOW start = { sizeof start };
     PROCESS_INFORMATION process;
     CHECK(CreateProcessW(NULL, command, NULL, NULL, FALSE, 0, NULL, NULL, &start, &process));
@@ -389,7 +405,7 @@ static bool JournalWriteFailure(BOOL clearUndo)
 
     // The second write fails and the first is rolled back.
     CHECK(Lock(150000, 500));
-    CHECK(!doc.Save() && !doc.IsJournalFailed());
+    CHECK(!doc.Save() && !doc.IsProtectionFailed());
     CHECK(FileIs(SRC, original) && !Exists(JOURNAL));
     CHECK(doc.IsModified() && DocIs(doc, expected) && doc.GetUndoCount() == 2);
 
@@ -415,11 +431,157 @@ static bool JournalBlocked()
     doc.SetClearUndoRedoWhenSave(FALSE);
     CHECK(doc.Open(SRC) && EditTwice(doc, expected));
     // Another program's file with the journal name is neither used nor lost.
-    CHECK(!doc.Save() && doc.IsJournalFailed());
+    CHECK(!doc.Save() && doc.IsProtectionFailed());
     CHECK(FileIs(SRC, original) && FileIs(JOURNAL, foreign) && doc.IsModified() && DocIs(doc, expected));
-    CHECK(!doc.SaveAs(L"missing-folder\\x.tmp") && !doc.IsJournalFailed());
+    CHECK(!doc.SaveAs(L"missing-folder\\x.tmp") && !doc.IsProtectionFailed());
     CHECK(doc.Save(TRUE) && !doc.IsModified() && FileIs(SRC, expected) && FileIs(JOURNAL, foreign));
     CHECK(doc.Undo() && doc.Undo() && DocIs(doc, original));
+    return true;
+}
+
+enum { GROW, SHRINK, INSERT };
+// GROW overwrites the last bytes and appends, SHRINK overwrites and removes the
+// end, INSERT moves data.
+static bool EditLength(CSuperFileCon& doc, Bytes& data, int kind)
+{
+    Bytes fill(3000, 0xC3);
+    if(kind == INSERT)
+    {
+        CHECK(doc.Insert(fill.data(), 500, fill.size()));
+        data.insert(data.begin() + 500, fill.begin(), fill.end());
+        return true;
+    }
+    const size_t at = kind == GROW ? data.size() - 1000 : 2000;
+    CHECK(doc.Write(fill.data(), at, 1000));
+    std::copy(fill.begin(), fill.begin() + 1000, data.begin() + at);
+    if(kind == GROW)
+    {
+        CHECK(doc.Insert(fill.data(), data.size(), fill.size()));
+        data.insert(data.end(), fill.begin(), fill.end());
+    }
+    else
+    {
+        CHECK(doc.Delete(data.size() - 7000, 7000));
+        data.resize(data.size() - 7000);
+    }
+    return true;
+}
+
+static bool LengthCrash()
+{
+    const Bytes original = Pattern(200000);
+    for(int kind : { GROW, SHRINK })
+    {
+        Bytes expected = original;
+        {
+            CSuperFileCon doc;
+            CHECK(WriteAll(SRC, original) && doc.Open(SRC) && EditLength(doc, expected, kind));
+        }
+        for(int step = 1; step <= 4; step++)
+        {
+            CHECK(WriteAll(SRC, original) && RunCrashChild(step, kind));
+            const bool complete = kind == SHRINK && step == 4;
+            if(step == 4)CHECK(FileIs(SRC, expected));
+            CHECK((CSuperFileCon::HasInterruptedSave(SRC) != FALSE) == (step > 1 && !complete));
+            if(step == 1 || complete)continue;
+            CHECK(CSuperFileCon::RestoreInterruptedSave(SRC) && FileIs(SRC, original) && !Exists(JOURNAL));
+        }
+        DeleteFileW(JOURNAL);
+    }
+    Bytes expected = original;
+    CHECK(WriteAll(SRC, original));
+    {
+        CSuperFileCon doc;
+        CHECK(doc.Open(SRC) && EditLength(doc, expected, INSERT));
+    }
+    for(int step = 5; step <= 7; step++)
+    {
+        CHECK(WriteAll(SRC, original) && RunCrashChild(step, INSERT));
+        CHECK(FileIs(SRC, step == 7 ? expected : original));
+        CHECK(!CSuperFileCon::HasInterruptedSave(SRC));
+    }
+    CHECK(DeleteTemps() == 2);
+    return true;
+}
+
+static HANDLE g_holder = INVALID_HANDLE_VALUE;
+static int g_holdStep;
+// Another program opens the file while no writable handle protects it.
+static void HoldAt(int step)
+{
+    if(step == g_holdStep && g_holder == INVALID_HANDLE_VALUE)
+        g_holder = CreateFileW(SRC, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+}
+
+static bool ReplaceFailure(BOOL clearUndo)
+{
+    const Bytes original = Pattern(200000);
+    Bytes expected = original;
+    CHECK(WriteAll(SRC, original));
+    const int files = CountFiles();
+    CSuperFileCon doc;
+    doc.SetClearUndoRedoWhenSave(clearUndo);
+    CHECK(doc.Open(SRC) && EditLength(doc, expected, INSERT));
+
+    // No space for a second file.
+    CHECK(InsertTooLarge(doc));
+    CHECK(!doc.Save() && doc.IsProtectionFailed() && !doc.Save(TRUE));
+    CHECK(FileIs(SRC, original) && CountFiles() == files && doc.GetUndoCount() == 2);
+    CHECK(doc.Undo() && DocIs(doc, expected));
+
+    // Neither the replacement nor opening the old file again succeeds.
+    g_savePoint = HoldAt;
+    g_holdStep = 6;
+    CHECK(!doc.Save() && g_holder != INVALID_HANDLE_VALUE && !doc.IsProtectionFailed());
+    CHECK(FileIs(SRC, original) && CountFiles() == files && doc.IsModified() && DocIs(doc, expected));
+    CHECK(!doc.Save() && DocIs(doc, expected) && CountFiles() == files);
+    CloseHandle(g_holder);
+    g_holder = INVALID_HANDLE_VALUE;
+    g_savePoint = NULL;
+    CHECK(doc.Save() && !doc.IsModified() && FileIs(SRC, expected) && DocIs(doc, expected) && CountFiles() == files);
+
+    // The file is replaced, but the new file cannot be opened.
+    const Bytes saved = expected;
+    CHECK(EditLength(doc, expected, INSERT));
+    g_savePoint = HoldAt;
+    g_holdStep = 7;
+    CHECK(doc.Save() && g_holder != INVALID_HANDLE_VALUE && !doc.IsModified());
+    g_savePoint = NULL;
+    CHECK(FileIs(SRC, expected) && DocIs(doc, expected));
+    CloseHandle(g_holder);
+    g_holder = INVALID_HANDLE_VALUE;
+    Bytes more = expected;
+    CHECK(EditTwice(doc, more) && doc.Save() && FileIs(SRC, more) && DocIs(doc, more) && CountFiles() == files);
+    if(!clearUndo)
+    {
+        CHECK(doc.Undo() && doc.Undo() && DocIs(doc, expected) && doc.Undo() && DocIs(doc, saved));
+        CHECK(doc.Undo() && DocIs(doc, original) && doc.Save() && FileIs(SRC, original));
+    }
+    return true;
+}
+
+static bool ReplaceKeepsFile()
+{
+    const Bytes original = Pattern(200000);
+    Bytes expected = original;
+    CHECK(WriteAll(SRC, original) && WriteAll(L"bz-save-src.tmp:stream", Pattern(10)));
+    CHECK(SetFileAttributesW(SRC, FILE_ATTRIBUTE_HIDDEN));
+    {
+        CSuperFileCon doc;
+        CHECK(doc.Open(SRC) && EditLength(doc, expected, INSERT) && doc.Save());
+    }
+    const DWORD attributes = GetFileAttributesW(SRC);
+    SetFileAttributesW(SRC, FILE_ATTRIBUTE_NORMAL);
+    CHECK((attributes & FILE_ATTRIBUTE_HIDDEN) && FileIs(L"bz-save-src.tmp:stream", Pattern(10)) && FileIs(SRC, expected));
+
+    // Both names of a hard-linked file must keep the same content.
+    DeleteFileW(DST);
+    CHECK(WriteAll(SRC, original) && CreateHardLinkW(DST, SRC, NULL));
+    CSuperFileCon doc;
+    expected = original;
+    CHECK(doc.Open(SRC) && EditLength(doc, expected, INSERT));
+    CHECK(!doc.Save() && doc.IsProtectionFailed() && FileIs(DST, original));
+    CHECK(doc.Save(TRUE) && FileIs(DST, expected) && FileIs(SRC, expected));
     return true;
 }
 
@@ -437,8 +599,9 @@ static bool Untitled()
 int wmain(int argc, wchar_t** argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
-    if(argc == 3 && !wcscmp(argv[1], L"crash-child"))return CrashChild(_wtoi(argv[2]));
+    if(argc == 4 && !wcscmp(argv[1], L"crash-child"))return CrashChild(_wtoi(argv[2]), _wtoi(argv[3]));
     DeleteFileW(JOURNAL); // from an earlier failed run
+    DeleteTemps();
     const std::wstring name = argc == 2 ? argv[1] : L"";
     bool ok = false;
     if(name == L"grow")ok = GrowFailure(TRUE);
@@ -452,6 +615,10 @@ int wmain(int argc, wchar_t** argv)
     else if(name == L"journal-fail")ok = JournalWriteFailure(TRUE);
     else if(name == L"journal-fail-undo")ok = JournalWriteFailure(FALSE);
     else if(name == L"journal-blocked")ok = JournalBlocked();
+    else if(name == L"length-crash")ok = LengthCrash();
+    else if(name == L"replace-fail")ok = ReplaceFailure(TRUE);
+    else if(name == L"replace-fail-undo")ok = ReplaceFailure(FALSE);
+    else if(name == L"replace-keep")ok = ReplaceKeepsFile();
     else if(name == L"untitled")ok = Untitled();
     else if(name == L"random")
     {

@@ -166,7 +166,7 @@
 #define IDS_EDIT_RO                     61524
 #define IDS_ASK_RESTORE_SAVE            61530
 #define IDS_ERR_RESTORE_SAVE            61531
-#define IDS_ASK_SAVE_NO_JOURNAL         61532
+#define IDS_ASK_SAVE_UNPROTECTED        61532
 
 // Next default values for new objects
 // 

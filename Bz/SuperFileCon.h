@@ -159,7 +159,7 @@ public:
     m_dwTotal = 0;
     m_dwTotalSavedFile = 0;
     m_bReadOnly = FALSE;
-    m_bSaveIncomplete = m_bJournalFailed = m_bRollbackPending = FALSE;
+    m_bSaveIncomplete = m_bProtectionFailed = m_bRollbackPending = FALSE;
     m_bClearUndoRedoWhenSave = FALSE;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     m_dwRefCount = 1;
@@ -900,10 +900,11 @@ RETRY__Save_ProccessAllChunks:
     return memDataChunk->dwSkipOffset + memDataChunk->dataMem->pData;
   }
 
-  // Overwrites without a length change are protected by a journal. If the
-  // journal cannot be written, this fails and IsJournalFailed() returns TRUE;
-  // bAllowNoJournal saves without that protection.
-  BOOL Save(BOOL bAllowNoJournal = FALSE) //ã‘‚«•Û‘¶
+  // An interrupted save does not damage the file: if no data has to move, a
+  // journal keeps the overwritten data, otherwise a new file replaces the old
+  // one. If neither is possible, this fails and IsProtectionFailed() returns
+  // TRUE; bAllowUnprotected then saves without that protection.
+  BOOL Save(BOOL bAllowUnprotected = FALSE) //ã‘‚«•Û‘¶
   {
     if(m_bReadOnly || !m_file.m_h)return FALSE;
     //CWaitCursor wait;
@@ -911,9 +912,11 @@ RETRY__Save_ProccessAllChunks:
 #ifdef SFC_EASYDEBUG
     _EasyDebug_OutputOp1(SFCOP_SAVE);
 #endif
-    m_bJournalFailed = FALSE;
+    m_bProtectionFailed = FALSE;
     if(m_bRollbackPending && !_Save_RetryRollback())return FALSE;
-    if(_Save_CanWriteInPlace())return _SaveInPlace(bAllowNoJournal);
+    if(!m_detachedTarget.IsEmpty())return _SaveByReplacing();
+    if(_Save_CanWriteInPlace())return _SaveInPlace(bAllowUnprotected);
+    if(!bAllowUnprotected)return _SaveByReplacing();
     // Grow first: a full disk must fail before any data or history changes.
     if(m_dwTotal > m_dwTotalSavedFile && FAILED(m_file.SetSize(m_dwTotal)))
     {
@@ -938,7 +941,7 @@ RETRY__Save_ProccessAllChunks:
     return !m_bSaveIncomplete;
   }
 
-  BOOL IsJournalFailed() { return m_bJournalFailed; }
+  BOOL IsProtectionFailed() { return m_bProtectionFailed; }
 
   // A save of this file was interrupted and its old data can be restored.
   static BOOL HasInterruptedSave(LPCTSTR lpszPathName)
@@ -965,10 +968,11 @@ RETRY__Save_ProccessAllChunks:
   }
 
 private:
-  // Journal: magic, file size, {offset, size, old data}..., ~0, checksum.
+  // Journal: magic, old and new file size, {offset, size, old data}..., ~0,
+  // checksum.
   // It is only valid with the final checksum, which is written before the file
   // is touched. An incomplete journal therefore means an unchanged file.
-  static const char* _Journal_Magic() { return "BZJRNL01"; }
+  static const char* _Journal_Magic() { return "BZJRNL02"; }
 
   static CString _Journal_GetPath(HANDLE hFile, LPCTSTR lpszPathName)
   {
@@ -1025,13 +1029,15 @@ private:
     LPBYTE buf = (LPBYTE)mallocMax(&dwBufSize);
     UINT64 hash = 0xCBF29CE484222325ULL;
     BOOL bRet = buf && SUCCEEDED(journal.SetSize(0)) && SUCCEEDED(journal.Seek(0, FILE_BEGIN))
-      && _Journal_Append(journal, hash, _Journal_Magic(), 8) && _Journal_Append(journal, hash, &m_dwTotalSavedFile, 8);
+      && _Journal_Append(journal, hash, _Journal_Magic(), 8) && _Journal_Append(journal, hash, &m_dwTotalSavedFile, 8)
+      && _Journal_Append(journal, hash, &m_dwTotal, 8);
     TAMAFILECHUNK *pChunk;
     RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
     {
       if(!bRet)break;
-      if(pChunk->bSaved)continue;
-      UINT64 record[2] = { pChunk->dwStart, pChunk->dwEnd - pChunk->dwStart + 1 };
+      // Appended data has no old data.
+      if(pChunk->bSaved || pChunk->dwStart >= m_dwTotalSavedFile)continue;
+      UINT64 record[2] = { pChunk->dwStart, min(pChunk->dwEnd + 1, m_dwTotalSavedFile) - pChunk->dwStart };
       bRet = _Journal_Append(journal, hash, record, sizeof record);
       for(UINT64 dwPos = 0; bRet && dwPos < record[1]; )
       {
@@ -1049,12 +1055,16 @@ private:
     return bRet;
   }
 
-  // Checks the journal, and with pTarget also writes the old data back.
+  // Checks the journal, and with pTarget also writes the old data and size back.
   static BOOL _Journal_Scan(CAtlFile& journal, UINT64 dwFileSize, CAtlFile *pTarget)
   {
-    UINT64 hash = 0xCBF29CE484222325ULL, header[2];
+    UINT64 hash = 0xCBF29CE484222325ULL, header[3];
     if(FAILED(journal.Seek(0, FILE_BEGIN)) || !_Journal_Next(journal, hash, header, sizeof header)
-      || memcmp(header, _Journal_Magic(), 8) || header[1] != dwFileSize)return FALSE;
+      || memcmp(header, _Journal_Magic(), 8))return FALSE;
+    // A file grows before anything else and shrinks last, so after shrinking
+    // the save is complete.
+    const UINT64 dwOldSize = header[1];
+    if(dwFileSize != dwOldSize && (dwFileSize != header[2] || dwFileSize < dwOldSize))return FALSE;
     size_t dwBufSize = SHIFTBUFSIZE;
     LPBYTE buf = (LPBYTE)mallocMax(&dwBufSize);
     LPBYTE current = pTarget ? (LPBYTE)malloc(dwBufSize) : NULL;
@@ -1069,7 +1079,7 @@ private:
         bRet = SUCCEEDED(journal.Read(&checksum, sizeof checksum)) && checksum == hash;
         break;
       }
-      if(!_Journal_Next(journal, hash, &dwSize, sizeof dwSize) || dwOffset > dwFileSize || dwSize > dwFileSize - dwOffset)break;
+      if(!_Journal_Next(journal, hash, &dwSize, sizeof dwSize) || dwOffset > dwOldSize || dwSize > dwOldSize - dwOffset)break;
       while(dwSize)
       {
         size_t dwCopySize = (size_t)min((UINT64)dwBufSize, dwSize);
@@ -1084,6 +1094,7 @@ private:
     }
     free(buf);
     free(current);
+    if(bRet && pTarget && dwFileSize != dwOldSize)bRet = SUCCEEDED(pTarget->SetSize(dwOldSize));
     return bRet;
   }
   static BOOL _Journal_Restore(CAtlFile& journal, CAtlFile& file)
@@ -1096,7 +1107,6 @@ private:
   // Only memory chunks changed, and nothing has to move.
   BOOL _Save_CanWriteInPlace()
   {
-    if(m_dwTotal != m_dwTotalSavedFile)return FALSE;
     _ClearSavedFlags();
     TAMAFILECHUNK *pChunk;
     RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
@@ -1106,14 +1116,20 @@ private:
     return TRUE;
   }
 
-  BOOL _SaveInPlace(BOOL bAllowNoJournal)
+  BOOL _SaveInPlace(BOOL bAllowUnprotected)
   {
     CString journalPath = _Journal_GetPath(m_file, m_filePath);
     CAtlFile journal;
     BOOL bJournal = _Journal_Create(journal, journalPath);
-    if(!bJournal && !bAllowNoJournal)
+    if(!bJournal && !bAllowUnprotected)
     {
-      m_bJournalFailed = TRUE;
+      m_bProtectionFailed = TRUE;
+      return FALSE;
+    }
+    // A full disk fails here, before any data or history changes.
+    if(m_dwTotal > m_dwTotalSavedFile && FAILED(m_file.SetSize(m_dwTotal)))
+    {
+      if(SUCCEEDED(m_file.SetSize(m_dwTotalSavedFile)) && bJournal)_Journal_Remove(journal, journalPath);
       return FALSE;
     }
     // Load old data that the history needs before it is overwritten.
@@ -1134,6 +1150,7 @@ private:
       SFC_SAVE_TEST_POINT(3);
     }
     bRet = bRet && SUCCEEDED(m_file.Flush());
+    if(m_dwTotal < m_dwTotalSavedFile)bRet = bRet && SUCCEEDED(m_file.SetSize(m_dwTotal));
     if(!bRet)
     {
       if(bJournal && _Journal_Restore(journal, m_file))
@@ -1147,13 +1164,90 @@ private:
       m_bRollbackPending = bJournal;
       return FALSE;
     }
+    // The removed end cannot be restored, so a failure here is not rolled back.
+    BOOL bFlushed = m_dwTotal >= m_dwTotalSavedFile || SUCCEEDED(m_file.Flush());
     SFC_SAVE_TEST_POINT(4);
     if(bJournal)_Journal_Remove(journal, journalPath);
     if(m_bClearUndoRedoWhenSave)_UndoRedo_DestroyAll();
     m_savedIndex = m_redoIndex;
+    m_dwTotalSavedFile = m_dwTotal;
+    m_bSaveIncomplete = !bFlushed;
+    _Save_RebuildFileMap();
+    return bFlushed;
+  }
+
+  // Writes the document to a new file and replaces the open file with it.
+  BOOL _SaveByReplacing()
+  {
+    const BOOL bDetached = !m_detachedTarget.IsEmpty();
+    CString target = bDetached ? m_detachedTarget : _GetFinalPath(m_file, m_filePath);
+    BY_HANDLE_FILE_INFORMATION info;
+    CAtlFile guard, newFile;
+    CString temp;
+    // Replacing would separate the file from its other hard links. The guard
+    // keeps the old data readable while the file is replaced.
+    if(!bDetached && (!::GetFileInformationByHandle(m_file, &info) || info.nNumberOfLinks > 1
+      || FAILED(guard.Create(target, GENERIC_READ, FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE, OPEN_EXISTING)))
+      || !_CreateTempFileFor(target, newFile, temp))
+    {
+      m_bProtectionFailed = !bDetached;
+      return FALSE;
+    }
+    BOOL bReadError = FALSE;
+    BOOL bWritten = _WriteAllTo(newFile, &bReadError);
+    newFile.Close(); // ReplaceFile fails while the file is open.
+    if(!bWritten)
+    {
+      ::DeleteFile(temp);
+      m_bProtectionFailed = !bDetached && !bReadError;
+      return FALSE;
+    }
+    SFC_SAVE_TEST_POINT(5);
+    if(!bDetached)m_file = guard;
+    SFC_SAVE_TEST_POINT(6);
+    if(!_ReplaceWithTemp(temp, target, TRUE, FALSE))
+    {
+      // Keep the new data in the unlikely case that the old file is gone.
+      if(::GetFileAttributes(target) != INVALID_FILE_ATTRIBUTES)::DeleteFile(temp);
+      if(!bDetached)
+      {
+        if(_OpenWritable(newFile, target))
+        {
+          m_file = newFile;
+          m_bProtectionFailed = TRUE;
+        }
+        else m_detachedTarget = target;
+      }
+      return FALSE;
+    }
+    SFC_SAVE_TEST_POINT(7);
     m_bSaveIncomplete = FALSE;
+    if(!_OpenWritable(newFile, target))
+    {
+      // Saved, but another program has the new file open. Go on with the old
+      // data, which is still readable.
+      m_detachedTarget = target;
+      if(m_bClearUndoRedoWhenSave)_UndoRedo_DestroyAll();
+      m_savedIndex = m_redoIndex;
+      return TRUE;
+    }
+    if(m_bClearUndoRedoWhenSave || !_Save_ConvertUndo())_UndoRedo_DestroyAll();
+    m_savedIndex = m_redoIndex;
+    m_file = newFile;
+    m_detachedTarget.Empty();
+    m_dwTotalSavedFile = m_dwTotal;
     _Save_RebuildFileMap();
     return TRUE;
+  }
+
+  static BOOL _OpenWritable(CAtlFile& file, LPCTSTR lpszPathName)
+  {
+    for(int i=0; i<5; i++)
+    {
+      if(i)::Sleep(100); // A virus scanner may still be using a new file.
+      if(SUCCEEDED(file.Create(lpszPathName, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, OPEN_EXISTING)))return TRUE;
+    }
+    return FALSE;
   }
 
   BOOL _Save_RetryRollback()
@@ -1195,7 +1289,7 @@ private:
   // that a failure leaves the target, this document and its history unchanged.
   BOOL _SaveAs(LPCTSTR lpszPathName)
   {
-    m_bJournalFailed = FALSE;
+    m_bProtectionFailed = FALSE;
     CString target = lpszPathName;
     BOOL bExists = FALSE;
     {
@@ -1227,17 +1321,14 @@ private:
 
     // The target is complete. If it cannot be opened, this document stays valid
     // because it still uses the old file.
-    for(int i=0; FAILED(dstFile.Create(lpszPathName, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, OPEN_EXISTING)); i++)
-    {
-      if(i==5)return FALSE;
-      ::Sleep(100); // A virus scanner may still be using the new file.
-    }
+    if(!_OpenWritable(dstFile, lpszPathName))return FALSE;
 
     // The old file is still open: move history that refers to it.
     if(m_bClearUndoRedoWhenSave || !_Save_ConvertUndo())_UndoRedo_DestroyAll();
     m_savedIndex = m_redoIndex;
     m_file = dstFile;
     m_filePath = lpszPathName;
+    m_detachedTarget.Empty();
     m_dwTotalSavedFile = m_dwTotal;
     m_bSaveIncomplete = m_bRollbackPending = FALSE;
     _Save_RebuildFileMap();
@@ -1285,7 +1376,7 @@ private:
     return FALSE;
   }
 
-  BOOL _WriteAllTo(CAtlFile& file)
+  BOOL _WriteAllTo(CAtlFile& file, BOOL *pReadError = NULL)
   {
     // Reserve the space first so that a full disk fails at once.
     if(FAILED(file.SetSize(m_dwTotal)))return FALSE;
@@ -1296,14 +1387,16 @@ private:
     for(UINT64 dwPos = 0; bRet && dwPos < m_dwTotal; )
     {
       size_t dwCopySize = (size_t)min((UINT64)dwBufSize, m_dwTotal - dwPos);
-      bRet = Read(buf, dwPos, dwCopySize) && SUCCEEDED(_TAMAWriteFileEx(&file, buf, dwPos, dwCopySize));
+      bRet = Read(buf, dwPos, dwCopySize);
+      if(!bRet && pReadError)*pReadError = TRUE;
+      bRet = bRet && SUCCEEDED(_TAMAWriteFileEx(&file, buf, dwPos, dwCopySize));
       dwPos += dwCopySize;
     }
     free(buf);
     return bRet && SUCCEEDED(file.Flush());
   }
 
-  static BOOL _ReplaceWithTemp(LPCTSTR temp, LPCTSTR target, BOOL bExists)
+  static BOOL _ReplaceWithTemp(LPCTSTR temp, LPCTSTR target, BOOL bExists, BOOL bAllowMove = TRUE)
   {
     // ReplaceFile keeps the permissions and attributes of the target, but some
     // file systems do not support it.
@@ -1313,6 +1406,8 @@ private:
       if(::GetLastError() != ERROR_SHARING_VIOLATION)break;
       ::Sleep(100);
     }
+    // A move would lose the permissions, unless the old file is already gone.
+    if(!bAllowMove && ::GetFileAttributes(target) != INVALID_FILE_ATTRIBUTES)return FALSE;
     return ::MoveFileEx(temp, target, MOVEFILE_WRITE_THROUGH | (bExists ? MOVEFILE_REPLACE_EXISTING : 0));
   }
   
@@ -2222,8 +2317,9 @@ private:
   UINT64	m_dwTotalSavedFile;
   BOOL	m_bReadOnly;
   BOOL	m_bSaveIncomplete; // The last Save() failed after it changed the file or the history.
-  BOOL	m_bJournalFailed; // The last Save() did not start because it could not write a journal.
+  BOOL	m_bProtectionFailed; // The last Save() changed nothing because an interruption could have damaged the file.
   BOOL	m_bRollbackPending; // The file is partly overwritten; its journal still has the old data.
+  CString m_detachedTarget; // Not empty: m_file is a read-only handle to the old data, and this file must be replaced to save.
   BOOL  m_bClearUndoRedoWhenSave;
   
   DWORD m_dwRefCount;
@@ -2304,10 +2400,11 @@ private:
     _FileMap_DestroyAll();
     _UndoRedo_DestroyAll();
     m_filePath = _T("");
+    m_detachedTarget.Empty();
     m_dwTotal = 0;
     m_dwTotalSavedFile = 0;
     m_bReadOnly = FALSE;
-    m_bSaveIncomplete = m_bJournalFailed = m_bRollbackPending = FALSE;
+    m_bSaveIncomplete = m_bProtectionFailed = m_bRollbackPending = FALSE;
     //m_bClearUndoRedoWhenSave = FALSE;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     _ClearInternalCacheData();
