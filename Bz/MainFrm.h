@@ -58,6 +58,17 @@ class CBZInspectView;
 	if(uMsg == WM_COMMAND||uMsg == WM_INITMENUPOPUP) \
 		CHAIN_MSG_MAP_ACTIVEBZVIEW()
 
+class CBZPrintPreviewWindow : public WTL::CZoomPrintPreviewWindowImpl<CBZPrintPreviewWindow>
+{
+public:
+  typedef WTL::CZoomPrintPreviewWindowImpl<CBZPrintPreviewWindow> baseClass;
+  DECLARE_WND_CLASS_EX(_T("BZ_PrintPreview"), CS_VREDRAW | CS_HREDRAW, -1)
+
+  void DoPrePaint(WTL::CDCHandle dc, RECT& rc);
+  void DoPaint(WTL::CDCHandle /*dc*/) {} // required by CScrollImpl, not used
+  void DoPaint(WTL::CDCHandle dc, RECT& rc);
+};
+
 class CMainFrame : public WTL::CFrameWindowImpl<CMainFrame>, public WTL::CUpdateUI<CMainFrame>, public WTL::CMessageFilter, public WTL::CIdleHandler
 {
 public:
@@ -485,7 +496,7 @@ public:
   WTL::CPrinter m_printerCur;
   WTL::CDevMode m_devmodeCur;
   WTL::CPrintJob m_job;
-  WTL::CZoomPrintPreviewWindow m_wndPrintPreview;
+  CBZPrintPreviewWindow m_wndPrintPreview;
   BOOL m_bPrintPreview;
 
   WTL::CToolBarCtrl m_mainToolbar;

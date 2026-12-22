@@ -1282,8 +1282,10 @@ void CBZView::_OnPaint(WTL::CDCHandle dc, LPRECT lpUpdateRect, BOOL bPrint)
 			}
 		}
 		PutEnd();
-		DrawDummyCaret(dc);
-		DrawCaret();
+		if(!bPrint) {
+			DrawDummyCaret(dc);
+			DrawCaret();
+		}
 	}
   ATLTRACE("OnPaintEnd\n");
 }

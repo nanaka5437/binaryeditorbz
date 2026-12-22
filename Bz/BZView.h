@@ -744,6 +744,7 @@ public:
     if(nPage >= m_maxPage)
       return false;
 
+    ::SetBkMode(hDC, TRANSPARENT); // do not cover the previous line or the area outside the paper
     OnPaint(hDC, TRUE);
 
     return true;

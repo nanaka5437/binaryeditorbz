@@ -66,6 +66,19 @@ void CTextView::SetDefaultFont(HDC hDC)
 		lf.lfPitchAndFamily = FIXED_PITCH;
 		lstrcpyn(lf.lfFaceName, options.sFontName, LF_FACESIZE);
 		m_pFont->CreatePointFontIndirect(&lf, hDC);
+		if(hDC) {
+			// The printer replaces bitmap fonts. Use the same font in the print preview, where bitmap fonts would overlap.
+			WTL::CDCHandle cdc(hDC);
+			TCHAR szFace[LF_FACESIZE] = {0};
+			WTL::CFontHandle pOldFont = cdc.SelectFont(*m_pFont);
+			int nLen = cdc.GetTextFace(szFace, LF_FACESIZE);
+			cdc.SelectFont(pOldFont);
+			if(nLen > 0 && lstrcmpi(szFace, lf.lfFaceName) != 0) {
+				lstrcpyn(lf.lfFaceName, szFace, LF_FACESIZE);
+				m_pFont->DeleteObject();
+				m_pFont->CreatePointFontIndirect(&lf, hDC);
+			}
+		}
 //	}
 	OnChangeFont(hDC);
 }
