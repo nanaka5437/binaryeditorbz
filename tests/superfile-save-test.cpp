@@ -585,6 +585,70 @@ static bool ReplaceKeepsFile()
     return true;
 }
 
+// Checks the reported values and cancels at a given call.
+class Progress : public ISaveProgress
+{
+public:
+    int calls = 0, cancelAt = 0;
+    bool valid = true, locked = false;
+    UINT64 last = 0, end = 0;
+    virtual BOOL OnSaveProgress(UINT64 done, UINT64 total, BOOL canCancel)
+    {
+        valid = valid && done >= last && done <= total && (!locked || !canCancel);
+        last = done;
+        end = total;
+        locked = !canCancel;
+        return ++calls != cancelAt;
+    }
+    bool Complete() const { return valid && calls > 0 && last == end; }
+};
+
+static bool Cancel(BOOL clearUndo)
+{
+    const Bytes original = Pattern(20000000);
+    CHECK(WriteAll(SRC, original));
+    DeleteFileW(DST);
+    const int files = CountFiles();
+    for(int kind = 0; kind < 3; kind++) // journal, replacement, Save As
+    {
+        CSuperFileCon doc;
+        doc.SetClearUndoRedoWhenSave(clearUndo);
+        Bytes expected = original;
+        CHECK(WriteAll(SRC, original) && doc.Open(SRC));
+        if(kind == 0)
+        {
+            const Bytes fill(18000000, 0x77);
+            CHECK(doc.Write((void*)fill.data(), 1000, fill.size()));
+            std::copy(fill.begin(), fill.end(), expected.begin() + 1000);
+        }
+        else CHECK(EditLength(doc, expected, INSERT));
+        for(int at = 1; at <= 3; at++)
+        {
+            Progress progress;
+            progress.cancelAt = at;
+            doc.SetSaveProgress(&progress);
+            CHECK(!(kind == 2 ? doc.SaveAs(DST) : doc.Save()));
+            CHECK(doc.IsSaveCanceled() && !doc.IsProtectionFailed() && progress.calls == at && progress.valid);
+            CHECK(FileIs(SRC, original) && CountFiles() == files && doc.IsModified() && doc.GetUndoCount() == 1 && DocIs(doc, expected));
+        }
+        Progress progress;
+        doc.SetSaveProgress(&progress);
+        CHECK(kind == 2 ? doc.SaveAs(DST) : doc.Save());
+        CHECK(progress.Complete() && !doc.IsSaveCanceled() && !doc.IsModified());
+        CHECK(FileIs(kind == 2 ? DST : SRC, expected) && DocIs(doc, expected));
+    }
+    // Without protection there is progress, but a cancel request has no effect.
+    CSuperFileCon doc;
+    doc.SetClearUndoRedoWhenSave(clearUndo);
+    Bytes expected = original;
+    CHECK(WriteAll(SRC, original) && doc.Open(SRC) && EditLength(doc, expected, INSERT));
+    Progress progress;
+    progress.cancelAt = 2;
+    doc.SetSaveProgress(&progress);
+    CHECK(doc.Save(TRUE) && progress.Complete() && progress.calls > 2 && !doc.IsSaveCanceled() && FileIs(SRC, expected));
+    return true;
+}
+
 static bool Untitled()
 {
     DeleteFileW(DST);
@@ -619,11 +683,13 @@ int wmain(int argc, wchar_t** argv)
     else if(name == L"replace-fail")ok = ReplaceFailure(TRUE);
     else if(name == L"replace-fail-undo")ok = ReplaceFailure(FALSE);
     else if(name == L"replace-keep")ok = ReplaceKeepsFile();
+    else if(name == L"cancel")ok = Cancel(TRUE);
+    else if(name == L"cancel-undo")ok = Cancel(FALSE);
     else if(name == L"untitled")ok = Untitled();
-    else if(name == L"random")
+    else if(name.compare(0, 7, L"random-") == 0) // one of four independent parts
     {
         ok = true;
-        for(unsigned seed = 0; ok && seed < 40; seed++)
+        for(unsigned seed = _wtoi(name.c_str() + 7) * 10, end = seed + 10; ok && seed < end; seed++)
         {
             ok = RandomEdits(seed & 1, seed);
             if(!ok)printf("seed %u\n", seed);

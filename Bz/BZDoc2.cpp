@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "BZ.h"
 #include "BZDoc2.h"
+#include "SaveProgressDlg.h"
 
 
 
@@ -314,11 +315,20 @@ BOOL CBZDoc2::OnFileOpen(LPCTSTR lpszPathName, HWND hWnd)
 // lpszPathName: NULL saves to the open file.
 BOOL CBZDoc2::SaveDocument(LPCTSTR lpszPathName, HWND hWnd)
 {
-  if(lpszPathName ? m_pSFC->SaveAs(lpszPathName) : m_pSFC->Save())return TRUE;
+  if(!hWnd && GetMainFrame())hWnd = GetMainFrame()->m_hWnd;
+  auto save = [&](BOOL bAllowUnprotected)
+  {
+    CSaveProgressDlg progress(hWnd, lpszPathName ? lpszPathName : m_pSFC->GetFilePath());
+    m_pSFC->SetSaveProgress(&progress);
+    BOOL bRet = lpszPathName && !bAllowUnprotected ? m_pSFC->SaveAs(lpszPathName) : m_pSFC->Save(bAllowUnprotected);
+    m_pSFC->SetSaveProgress(NULL);
+    return bRet;
+  };
+  if(save(FALSE))return TRUE;
   if(!m_pSFC->IsProtectionFailed())return FALSE;
   CString msg;
   msg.LoadString(IDS_ASK_SAVE_UNPROTECTED);
-  return BZDarkMode::MessageBoxDark(hWnd, msg, m_pSFC->GetFilePath(), MB_YESNO | MB_ICONWARNING) == IDYES && m_pSFC->Save(TRUE);
+  return BZDarkMode::MessageBoxDark(hWnd, msg, m_pSFC->GetFilePath(), MB_YESNO | MB_ICONWARNING) == IDYES && save(TRUE);
 }
 
 BOOL CBZDoc2::OnFileSave(HWND hWnd)
@@ -341,6 +351,7 @@ BOOL CBZDoc2::OnFileSave(HWND hWnd)
   }
   if(!bRet)
   {
+    if(m_pSFC->IsSaveCanceled())return FALSE;
     BZDarkMode::MessageBoxDark(hWnd, _T("Save Error"), _T("Error"), MB_OK);
     return FALSE;
   }
@@ -359,6 +370,7 @@ void CBZDoc2::OnFileSaveAs(HWND hWnd) // MFC fallback
   if(BZDarkMode::SaveFileDialog(hWnd, NULL, NULL, L"\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)", L"*.*", szFileName, MAX_PATH)){
     if(!m_pSFC || !SaveDocument(szFileName, hWnd))
     {
+      if(m_pSFC && m_pSFC->IsSaveCanceled())return;
       BZDarkMode::MessageBoxDark(hWnd, _T("SaveAs Error"), _T("Error"), MB_OK);
       return;
     }

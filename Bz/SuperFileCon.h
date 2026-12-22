@@ -149,6 +149,14 @@ RB_GENERATE_INTERNAL(_TAMAOLDFILECHUNK_HEAD, _TAMAOLDFILECHUNK, linkage, cmpTAMA
 #pragma intrinsic(_ReturnAddress)
 #endif
 
+class ISaveProgress
+{
+public:
+  // Called between blocks of a save, when the document must not be used. Return
+  // FALSE to cancel, which has an effect only if bCanCancel is TRUE.
+  virtual BOOL OnSaveProgress(UINT64 dwDone, UINT64 dwTotal, BOOL bCanCancel) = 0;
+};
+
 class CSuperFileCon
 {
 public:
@@ -161,6 +169,9 @@ public:
     m_bReadOnly = FALSE;
     m_bSaveIncomplete = m_bProtectionFailed = m_bRollbackPending = FALSE;
     m_bClearUndoRedoWhenSave = FALSE;
+    m_pSaveProgress = NULL;
+    m_bSaveCanceled = FALSE;
+    m_dwProgressDone = m_dwProgressTotal = 0;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     m_dwRefCount = 1;
     
@@ -498,7 +509,7 @@ public:
     ATLASSERT(dwWriteSize > 0);
     ATLTRACE("WriteMem: 0x%08X, %u (0x%X, %u)\n", memChunk->dwStart, memChunk->dwStart, dwWriteSize, dwWriteSize);
 
-    if(FAILED(_TAMAWriteFileEx(pWriteFile, _TAMAFILECHUNK_GetRealStartPointer(memChunk), memChunk->dwStart, (size_t)dwWriteSize)))return FALSE;
+    if(!_WriteMemData(pWriteFile, memChunk))return FALSE;
 
     TAMADataBuf *pSearchDataBuf = memChunk->dataChunk->dataMem;
     UINT64 dwSkipOffset = memChunk->dataChunk->dwSkipOffset;
@@ -795,6 +806,8 @@ public:
 RETRY__Save_ProccessAllChunks:
     if(m_bClearUndoRedoWhenSave)_UndoRedo_DestroyAll();
     _ClearSavedFlags();
+    m_dwProgressDone = 0;
+    m_dwProgressTotal = _Save_GetUnsavedSize();
     struct _TAMAOLDFILECHUNK_HEAD oldFilemapHead;
     if(!_OldFileMap_Make(&oldFilemapHead, &m_file))
     {
@@ -913,6 +926,7 @@ RETRY__Save_ProccessAllChunks:
     _EasyDebug_OutputOp1(SFCOP_SAVE);
 #endif
     m_bProtectionFailed = FALSE;
+    _BeginProgress();
     if(m_bRollbackPending && !_Save_RetryRollback())return FALSE;
     if(!m_detachedTarget.IsEmpty())return _SaveByReplacing();
     if(_Save_CanWriteInPlace())return _SaveInPlace(bAllowUnprotected);
@@ -942,6 +956,9 @@ RETRY__Save_ProccessAllChunks:
   }
 
   BOOL IsProtectionFailed() { return m_bProtectionFailed; }
+  // The last Save() or SaveAs() was canceled and changed nothing.
+  BOOL IsSaveCanceled() { return m_bSaveCanceled; }
+  void SetSaveProgress(ISaveProgress *pProgress) { m_pSaveProgress = pProgress; }
 
   // A save of this file was interrupted and its old data can be restored.
   static BOOL HasInterruptedSave(LPCTSTR lpszPathName)
@@ -968,6 +985,43 @@ RETRY__Save_ProccessAllChunks:
   }
 
 private:
+  void _BeginProgress()
+  {
+    m_bSaveCanceled = FALSE;
+    m_dwProgressDone = m_dwProgressTotal = 0;
+  }
+  // Returns FALSE if the save must stop.
+  BOOL _Progress(UINT64 dwAdd, BOOL bCanCancel)
+  {
+    m_dwProgressDone += dwAdd;
+    if(!m_pSaveProgress || m_pSaveProgress->OnSaveProgress(m_dwProgressDone, m_dwProgressTotal, bCanCancel) || !bCanCancel)return TRUE;
+    m_bSaveCanceled = TRUE;
+    return FALSE;
+  }
+  UINT64 _Save_GetUnsavedSize()
+  {
+    UINT64 dwSize = 0;
+    TAMAFILECHUNK *pChunk;
+    RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
+    {
+      if(!pChunk->bSaved)dwSize += pChunk->dwEnd - pChunk->dwStart + 1;
+    }
+    return dwSize;
+  }
+  BOOL _WriteMemData(CAtlFile *pFile, TAMAFILECHUNK *memChunk)
+  {
+    LPBYTE pData = _TAMAFILECHUNK_GetRealStartPointer(memChunk);
+    for(UINT64 dwPos = memChunk->dwStart; dwPos <= memChunk->dwEnd; )
+    {
+      size_t dwWriteSize = (size_t)min((UINT64)(SHIFTBUFSIZE), memChunk->dwEnd - dwPos + 1);
+      if(FAILED(_TAMAWriteFileEx(pFile, pData, dwPos, dwWriteSize)))return FALSE;
+      pData += dwWriteSize;
+      dwPos += dwWriteSize;
+      _Progress(dwWriteSize, FALSE);
+    }
+    return TRUE;
+  }
+
   // Journal: magic, old and new file size, {offset, size, old data}..., ~0,
   // checksum.
   // It is only valid with the final checksum, which is written before the file
@@ -1042,7 +1096,8 @@ private:
       for(UINT64 dwPos = 0; bRet && dwPos < record[1]; )
       {
         size_t dwCopySize = (size_t)min((UINT64)dwBufSize, record[1] - dwPos);
-        bRet = SUCCEEDED(_TAMAReadFileEx(&m_file, buf, record[0] + dwPos, dwCopySize)) && _Journal_Append(journal, hash, buf, dwCopySize);
+        bRet = SUCCEEDED(_TAMAReadFileEx(&m_file, buf, record[0] + dwPos, dwCopySize)) && _Journal_Append(journal, hash, buf, dwCopySize)
+          && _Progress(dwCopySize, TRUE);
         dwPos += dwCopySize;
       }
     }
@@ -1120,12 +1175,17 @@ private:
   {
     CString journalPath = _Journal_GetPath(m_file, m_filePath);
     CAtlFile journal;
+    const UINT64 dwWriteSize = _Save_GetUnsavedSize();
+    // The old data goes to the journal, except behind the old end of the file.
+    m_dwProgressTotal = dwWriteSize * 2 - (m_dwTotal > m_dwTotalSavedFile ? m_dwTotal - m_dwTotalSavedFile : 0);
     BOOL bJournal = _Journal_Create(journal, journalPath);
-    if(!bJournal && !bAllowUnprotected)
+    if(!bJournal && (m_bSaveCanceled || !bAllowUnprotected))
     {
-      m_bProtectionFailed = TRUE;
+      m_bProtectionFailed = !m_bSaveCanceled;
       return FALSE;
     }
+    m_dwProgressDone = m_dwProgressTotal - dwWriteSize;
+    _Progress(0, FALSE);
     // A full disk fails here, before any data or history changes.
     if(m_dwTotal > m_dwTotalSavedFile && FAILED(m_file.SetSize(m_dwTotal)))
     {
@@ -1145,7 +1205,7 @@ private:
     RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
     {
       if(pChunk->bSaved)continue;
-      bRet = SUCCEEDED(_TAMAWriteFileEx(&m_file, _TAMAFILECHUNK_GetRealStartPointer(pChunk), pChunk->dwStart, (size_t)(pChunk->dwEnd - pChunk->dwStart + 1)));
+      bRet = _WriteMemData(&m_file, pChunk);
       if(!bRet)break;
       SFC_SAVE_TEST_POINT(3);
     }
@@ -1199,7 +1259,7 @@ private:
     if(!bWritten)
     {
       ::DeleteFile(temp);
-      m_bProtectionFailed = !bDetached && !bReadError;
+      m_bProtectionFailed = !bDetached && !bReadError && !m_bSaveCanceled;
       return FALSE;
     }
     SFC_SAVE_TEST_POINT(5);
@@ -1290,6 +1350,7 @@ private:
   BOOL _SaveAs(LPCTSTR lpszPathName)
   {
     m_bProtectionFailed = FALSE;
+    _BeginProgress();
     CString target = lpszPathName;
     BOOL bExists = FALSE;
     {
@@ -1384,6 +1445,8 @@ private:
     LPBYTE buf = (LPBYTE)mallocMax(&dwBufSize);
     if(!buf)return FALSE;
     BOOL bRet = TRUE;
+    UINT64 dwFlushed = 0;
+    m_dwProgressTotal = m_dwTotal;
     for(UINT64 dwPos = 0; bRet && dwPos < m_dwTotal; )
     {
       size_t dwCopySize = (size_t)min((UINT64)dwBufSize, m_dwTotal - dwPos);
@@ -1391,8 +1454,16 @@ private:
       if(!bRet && pReadError)*pReadError = TRUE;
       bRet = bRet && SUCCEEDED(_TAMAWriteFileEx(&file, buf, dwPos, dwCopySize));
       dwPos += dwCopySize;
+      // Otherwise the last flush would take long, with no progress or cancel.
+      if(bRet && dwPos - dwFlushed >= 64*1024*1024)
+      {
+        bRet = SUCCEEDED(file.Flush());
+        dwFlushed = dwPos;
+      }
+      bRet = bRet && _Progress(dwCopySize, TRUE);
     }
     free(buf);
+    if(bRet)_Progress(0, FALSE);
     return bRet && SUCCEEDED(file.Flush());
   }
 
@@ -2319,6 +2390,9 @@ private:
   BOOL	m_bSaveIncomplete; // The last Save() failed after it changed the file or the history.
   BOOL	m_bProtectionFailed; // The last Save() changed nothing because an interruption could have damaged the file.
   BOOL	m_bRollbackPending; // The file is partly overwritten; its journal still has the old data.
+  ISaveProgress *m_pSaveProgress;
+  UINT64 m_dwProgressDone, m_dwProgressTotal;
+  BOOL m_bSaveCanceled;
   CString m_detachedTarget; // Not empty: m_file is a read-only handle to the old data, and this file must be replaced to save.
   BOOL  m_bClearUndoRedoWhenSave;
   
@@ -2472,6 +2546,7 @@ private:
       if(FAILED(pWriteFile->Seek(dwMoveStart+dwInsSize, FILE_BEGIN)) || FAILED(pWriteFile->Write(buf, dwCopySize)))
         goto FFR_ERR1;
       dwRemain -= dwCopySize;
+      _Progress(dwCopySize, FALSE);
 #ifdef DEBUG
       if(dwRemain==0)ATLASSERT(dwMoveStart==dwInsStart);
 #endif
@@ -2518,6 +2593,7 @@ FFR_ERR1:
       if(FAILED(pWriteFile->Seek(dwMoveStart, FILE_BEGIN)) || FAILED(pWriteFile->Write(buf, dwCopySize)))
         goto FFL_ERR1;
       dwRemain -= dwCopySize;
+      _Progress(dwCopySize, FALSE);
       dwMoveStart += dwCopySize; //Ç±Ç±ÇÃèáî‘ÇÕÇ±ÇÍÇ≈çáÇ¡ÇƒÇÈ
       if(dwCopySize>dwRemain)dwCopySize = (size_t)dwRemain; //êGÇÈÇ»
     }

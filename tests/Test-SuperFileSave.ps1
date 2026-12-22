@@ -19,9 +19,11 @@ foreach ($platform in $Platforms) {
     ) | Set-Content -Encoding oem $build
     & $build
     if ($LASTEXITCODE) { throw "Build failed: $platform" }
-    # The cases use separate directories and mostly wait for disk flushes.
-    $runs = foreach ($case in 'grow', 'grow-undo', 'truncate', 'truncate-undo', 'saveas-fail', 'saveas-locked', 'saveas-keep', 'journal-crash', 'journal-fail', 'journal-fail-undo', 'journal-blocked', 'length-crash', 'replace-fail', 'replace-fail-undo', 'replace-keep', 'untitled', 'random') {
-        $work = Join-Path $out "run-$case"
+    # The cases mostly wait for disk flushes, so use the temporary directory,
+    # which is usually on a faster drive than the build output.
+    $workRoot = Join-Path ([IO.Path]::GetTempPath()) "bz-save-tests-$([guid]::NewGuid())"
+    $runs = foreach ($case in 'grow', 'grow-undo', 'truncate', 'truncate-undo', 'saveas-fail', 'saveas-locked', 'saveas-keep', 'journal-crash', 'journal-fail', 'journal-fail-undo', 'journal-blocked', 'length-crash', 'replace-fail', 'replace-fail-undo', 'replace-keep', 'cancel', 'cancel-undo', 'untitled', 'random-0', 'random-1', 'random-2', 'random-3') {
+        $work = Join-Path $workRoot $case
         New-Item -ItemType Directory -Force $work | Out-Null
         $log = Join-Path $out "$case.log"
         $process = Start-Process $exe $case -WorkingDirectory $work -RedirectStandardOutput $log -NoNewWindow -PassThru
@@ -35,6 +37,7 @@ foreach ($platform in $Platforms) {
         if (-not $finished) { $failed += "$platform/$($run.Case) (timeout)" }
         elseif ($run.Process.ExitCode) { $failed += "$platform/$($run.Case) (exit $($run.Process.ExitCode))" }
     }
+    Remove-Item -LiteralPath $workRoot -Recurse -Force
 }
 if ($failed) { throw "Failed: $($failed -join ', ')" }
 'PASS: all save tests'
