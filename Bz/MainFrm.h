@@ -127,6 +127,7 @@ public:
     //MSG_WM_SETMESSAGESTRING(WM_SETMESSAGESTRING, OnSetMessageString)MFCの独自メッセージ
     MSG_WM_SIZE(OnSize)
     MESSAGE_HANDLER_EX(WM_SETTINGCHANGE, OnSettingChange)
+    MESSAGE_HANDLER_EX(WM_COMMAND, OnCommandInPreview)
 
     COMMAND_ID_HANDLER_EX(ID_APP_EXIT, OnFileExit)
     COMMAND_ID_HANDLER_EX(ID_JUMP_FIND, OnJumpFind)
@@ -448,6 +449,8 @@ public:
   void OnFilePrintSetup(UINT uNotifyCode, int nID, CWindow wndCtl);
   void OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl);
   void ShowPreviewPage(int nPage);
+  void ClosePrintPreview();
+  LRESULT OnCommandInPreview(UINT uMsg, WPARAM wParam, LPARAM lParam);
   void OnFileRecent(UINT uNotifyCode, int nID, CWindow wndCtl);
   
   LRESULT OnStatusBarClicked(LPNMHDR pnmh);
