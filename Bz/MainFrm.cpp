@@ -484,6 +484,17 @@ void CMainFrame::OnToolsSetting(UINT uNotifyCode, int nID, CWindow wndCtl)
 }
 
 
+BOOL CMainFrame::OnIdle()
+{
+  _OnInitMenuPopup();
+  UIUpdateToolBar();
+  //UIUpdateMenuBar();
+  // Commands such as New and Open change what the status bar shows without any input to the view.
+  CBZView *pBZView = GetActiveBZView();
+  if(pBZView && pBZView->IsWindow()) pBZView->UpdateStatusPanes();
+  return FALSE;
+}
+
 void CMainFrame::_OnInitMenuPopup()
 {
   OnUpdateViewBitmap();
