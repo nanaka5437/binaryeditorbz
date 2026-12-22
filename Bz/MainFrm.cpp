@@ -350,43 +350,80 @@ void CMainFrame::ShowPreviewPage(int nPage)
   m_statusbar.SetText(1, sPage);
 }
 
-void CMainFrame::OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl)
+void CMainFrame::ClosePrintPreview()
 {
-  CBZView *bzView = GetActiveBZView();
-  if(bzView==NULL || m_printerCur.IsNull() || m_devmodeCur.IsNull())return;
+  if(!m_bPrintPreview)return;
 
   CTamaSplitterWindow *pSplitter = GetSplitter();
-  if(m_bPrintPreview){
-    m_hWndClient = NULL;
-    if(pSplitter)
-    {
-      pSplitter->ShowWindow(SW_SHOW);
-      m_hWndClient = pSplitter->m_hWnd;
-    }
-    m_wndPrintPreview.DestroyWindow();
-    m_bPrintPreview = FALSE;
-    // The active view may have changed while the preview was open.
-    CBZCoreData *pCoreData = CBZCoreData::GetInstance();
-    for(DWORD i = 0; i < pCoreData->GetCountBZView(); i++)
-    {
-      CBZView *pView = pCoreData->GetBZView(i);
-      if(pView == NULL || !pView->m_bPrinting) continue;
-      pView->m_bBeginPrintJob = FALSE;
-      pView->EndPrintJob(0,0);
-    }
+  m_hWndClient = NULL;
+  if(pSplitter)
+  {
+    pSplitter->ShowWindow(SW_SHOW);
+    m_hWndClient = pSplitter->m_hWnd;
+  }
+  m_wndPrintPreview.DestroyWindow();
+  m_bPrintPreview = FALSE;
+  // The active view may have changed while the preview was open.
+  CBZCoreData *pCoreData = CBZCoreData::GetInstance();
+  for(DWORD i = 0; i < pCoreData->GetCountBZView(); i++)
+  {
+    CBZView *pView = pCoreData->GetBZView(i);
+    if(pView == NULL || !pView->m_bPrinting) continue;
+    pView->m_bBeginPrintJob = FALSE;
+    pView->EndPrintJob(0,0);
+  }
+  CBZView *bzView = GetActiveBZView();
+  if(bzView)
+  {
     bzView->UpdateStatusInfo();
     bzView->SetFocus();
-  } else {
-    m_wndPrintPreview.m_nMaxPage = 0;
-    ShowPreviewPage(0);
-    m_wndPrintPreview.Create(m_hWnd, rcDefault, NULL, 0, /*WS_EX_CLIENTEDGE |*/ WS_EX_STATICEDGE);
-    BZDarkMode::ApplyToScrollWindow(m_wndPrintPreview);
-    m_hWndClient = m_wndPrintPreview;
-    if(pSplitter)pSplitter->ShowWindow(SW_HIDE);
-    m_bPrintPreview = TRUE;
-    m_wndPrintPreview.SetFocus(); // keys must not reach the hidden view
   }
- // UISetCheck(ID_FILE_PRINT_PREVIEW, m_bPrintPreview);
+  UpdateLayout();
+}
+
+// The edit views use the font of the printer while the preview is open.
+// Close it before any command that may change or show them.
+LRESULT CMainFrame::OnCommandInPreview(UINT /*uMsg*/, WPARAM wParam, LPARAM lParam)
+{
+  SetMsgHandled(FALSE);
+  if(!m_bPrintPreview)return 0;
+  if(lParam != 0 && (HWND)lParam != m_mainToolbar.m_hWnd)return 0; // notification from a control
+
+  UINT nID = LOWORD(wParam);
+  switch(nID)
+  {
+  case ID_FILE_PRINT_PREVIEW:
+  case ID_FILE_PRINT_SETUP:
+  case ID_APP_EXIT:
+  case ID_APP_ABOUT:
+  case ID_HELP_INDEX:
+    return 0;
+  }
+  if((nID >= ID_THEME_SYSTEM && nID <= ID_THEME_DARK) || (nID >= ID_LANG_JPN && nID <= ID_LANG_ENU))return 0;
+
+  ClosePrintPreview();
+  return 0;
+}
+
+void CMainFrame::OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl)
+{
+  if(m_bPrintPreview)
+  {
+    ClosePrintPreview();
+    return;
+  }
+
+  if(GetActiveBZView()==NULL || m_printerCur.IsNull() || m_devmodeCur.IsNull())return;
+
+  CTamaSplitterWindow *pSplitter = GetSplitter();
+  m_wndPrintPreview.m_nMaxPage = 0;
+  ShowPreviewPage(0);
+  m_wndPrintPreview.Create(m_hWnd, rcDefault, NULL, 0, /*WS_EX_CLIENTEDGE |*/ WS_EX_STATICEDGE);
+  BZDarkMode::ApplyToScrollWindow(m_wndPrintPreview);
+  m_hWndClient = m_wndPrintPreview;
+  if(pSplitter)pSplitter->ShowWindow(SW_HIDE);
+  m_bPrintPreview = TRUE;
+  m_wndPrintPreview.SetFocus(); // keys must not reach the hidden view
 
   UpdateLayout();
 }
@@ -591,6 +628,7 @@ LRESULT CMainFrame::OnStatusBarClicked(LPNMHDR pnmh)
 {
   NMMOUSE *pmmouse = (NMMOUSE *)pnmh;
   int paneIdx = pmmouse->dwItemSpec;
+  if(m_bPrintPreview)return 0;
   
   CBZView *pBZView = GetActiveBZView();
   if(pBZView)
@@ -1127,10 +1165,12 @@ BOOL CMainFrame::OnKeyDownSearchbox(UINT nChar, UINT nRepCnt, UINT nFlags)
   switch (nChar)
   {
   case VK_ESCAPE:
-    pBZView->SetFocus();
+    if(m_bPrintPreview) m_wndPrintPreview.SetFocus();
+    else pBZView->SetFocus();
     return TRUE;
   case VK_RETURN:
     if(!m_combo_toolbar.GetDroppedState()) {
+      ClosePrintPreview();
       ::PostMessage(pBZView->m_hWnd, WM_COMMAND, ID_JUMP_FINDNEXT, 0);
       return TRUE;
     }
