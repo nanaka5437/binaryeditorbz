@@ -154,6 +154,7 @@ public:
     m_dwTotal = 0;
     m_dwTotalSavedFile = 0;
     m_bReadOnly = FALSE;
+    m_bSaveIncomplete = FALSE;
     m_bClearUndoRedoWhenSave = FALSE;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     m_dwRefCount = 1;
@@ -274,66 +275,15 @@ public:
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     ATLASSERT(m_undo.GetCount()==0);
   }
-  BOOL _CopyFF(TAMAFILECHUNK *pFileChunk, CAtlFile *pWriteFile)
-  {
-    ATLASSERT(pFileChunk);
-    ATLASSERT(pFileChunk->dataChunk->dataType == CHUNK_FILE);
-    
-    UINT64 dwCopyStart = pFileChunk->dwStart;
-    UINT64 dwCopyAllSize = pFileChunk->dwEnd - pFileChunk->dwStart +1;
-    UINT64 dwRemain = dwCopyAllSize;
-    if(dwRemain==0)return TRUE;
-    size_t dwBufSize = SHIFTBUFSIZE;
-    size_t dwCopySize = dwBufSize;
-    if(dwCopySize>dwRemain)dwCopySize = (size_t)dwRemain;
-    LPBYTE buf = (LPBYTE)mallocMax(&dwCopySize);
-    if(!buf)
-    {
-      ATLASSERT(FALSE);
-      return FALSE;
-    }
-    UINT64 dwMoveStart = dwCopyStart;
-    ATLTRACE("_CopyFF--- Start: 0x%08X(%u), Size: 0x%08X(%u)\n", dwMoveStart, dwMoveStart, dwCopyAllSize, dwCopyAllSize);
-    while(dwRemain!=0)
-    {
-      ATLTRACE("      Write--- Start: 0x%08X(%u), Size: 0x%08X(%u)\n", dwMoveStart, dwMoveStart, dwCopySize, dwCopySize);
-      if(FAILED(m_file.Seek(dwMoveStart, FILE_BEGIN)) || FAILED(m_file.Read(buf, dwCopySize)))
-        goto COPYFF_ERR1;
-      if(FAILED(pWriteFile->Seek(dwMoveStart, FILE_BEGIN)) || FAILED(pWriteFile->Write(buf, dwCopySize)))
-        goto COPYFF_ERR1;
-      dwRemain -= dwCopySize;
-      dwMoveStart += dwCopySize; //ここの順番はこれで合ってる
-      if(dwCopySize>dwRemain)dwCopySize = (size_t)dwRemain; //触るな
-    }
-    free(buf);
-    return TRUE;
-COPYFF_ERR1:
-    ATLASSERT(FALSE);
-    FatalError();
-    free(buf);
-    return FALSE;
-  }
-  BOOL _ClearSavedFlags(CAtlFile *pWriteFile, BOOL bSaveAs)
+  void _ClearSavedFlags()
   {
     TAMAFILECHUNK *pChunk;
     RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
     {
       ATLASSERT(pChunk->dataChunk);
-      pChunk->bSaved = FALSE;
-      if(pChunk->dataChunk->dataType == CHUNK_FILE && pChunk->dwStart == _TAMAFILECHUNK_GetRealStartAddr(pChunk) /*サイズも確認したほうがいい？*/)
-      {
-        if(bSaveAs)
-        {
-          if(!_CopyFF(pChunk, pWriteFile))
-          {
-            ATLASSERT(FALSE);
-            return FALSE;
-          }
-        }
-        pChunk->bSaved = TRUE; //file change nothing
-      }
+      // Data already at its final address needs no write.
+      pChunk->bSaved = pChunk->dataChunk->dataType == CHUNK_FILE && pChunk->dwStart == _TAMAFILECHUNK_GetRealStartAddr(pChunk);
     }
-    return TRUE;
   }
   void _ClearDataChunkSavingFlag()
   {
@@ -835,44 +785,22 @@ COPYFF_ERR1:
     return TRUE;
   }
   
-  BOOL _Save_ProccessAllChunks(CAtlFile *pWriteFile, BOOL bSaveAs)
+  BOOL _Save_ProccessAllChunks(CAtlFile *pWriteFile)
   {
 RETRY__Save_ProccessAllChunks:
     if(m_bClearUndoRedoWhenSave)_UndoRedo_DestroyAll();
-    if(!_ClearSavedFlags(pWriteFile, bSaveAs))
+    _ClearSavedFlags();
+    struct _TAMAOLDFILECHUNK_HEAD oldFilemapHead;
+    if(!_OldFileMap_Make(&oldFilemapHead, &m_file))
     {
       ATLASSERT(FALSE);
+      _OldFileMap_FreeAll(&oldFilemapHead, TRUE);
       if(!m_bClearUndoRedoWhenSave)
       {
         m_bClearUndoRedoWhenSave = TRUE;
         goto RETRY__Save_ProccessAllChunks;
       }
       return FALSE;
-    }
-    struct _TAMAOLDFILECHUNK_HEAD oldFilemapHead;
-    if(!_OldFileMap_Make(&oldFilemapHead, &m_file))
-    {
-      if(bSaveAs)
-      {
-        ATLASSERT(FALSE);
-        _OldFileMap_FreeAll(&oldFilemapHead, TRUE);
-        //出力先ファイル削除しないと！ -> まあいっかｗ壊れたファイルでも残ってるほうがいいかも
-        if(!m_bClearUndoRedoWhenSave)
-        {
-          m_bClearUndoRedoWhenSave = TRUE;
-          goto RETRY__Save_ProccessAllChunks;
-        }
-        return FALSE;
-      } else {
-        ATLASSERT(FALSE);
-        _OldFileMap_FreeAll(&oldFilemapHead, TRUE);
-        if(!m_bClearUndoRedoWhenSave)
-        {
-          m_bClearUndoRedoWhenSave = TRUE;
-          goto RETRY__Save_ProccessAllChunks;
-        }
-        return FALSE;
-      }
     }
     int nRet = _Save_UpdateAllDataChunkSavingType(&oldFilemapHead);
     if(nRet!=1)
@@ -975,28 +903,40 @@ RETRY__Save_ProccessAllChunks:
 #ifdef SFC_EASYDEBUG
     _EasyDebug_OutputOp1(SFCOP_SAVE);
 #endif
-    BOOL bRet = _Save_ProccessAllChunks(&m_file, FALSE/*bSaveAs*/);
-    if(!bRet)
+    // Grow first: a full disk must fail before any data or history changes.
+    if(m_dwTotal > m_dwTotalSavedFile && FAILED(m_file.SetSize(m_dwTotal)))
     {
+      m_file.SetSize(m_dwTotalSavedFile);
       return FALSE;
     }
-    if(m_dwTotal < m_dwTotalSavedFile)
+    if(!_Save_ProccessAllChunks(&m_file))
     {
-      ATLTRACE("Change File Size: %u -> %u\n", m_dwTotalSavedFile, m_dwTotal);
-      if(FAILED(m_file.SetSize(m_dwTotal)))return FALSE;
+      // Nothing was written yet, but the undo history may be gone.
+      if(m_dwTotal > m_dwTotalSavedFile)m_file.SetSize(m_dwTotalSavedFile);
+      m_bSaveIncomplete = TRUE;
+      return FALSE;
     }
-    m_dwTotalSavedFile = m_dwTotal;
+    // All data is at its new address now, so rebuild the map even if the rest
+    // fails. Shifting the old map again would corrupt the file.
+    BOOL bTruncated = m_dwTotal >= m_dwTotalSavedFile || SUCCEEDED(m_file.SetSize(m_dwTotal));
+    if(bTruncated)m_dwTotalSavedFile = m_dwTotal;
+    _Save_RebuildFileMap();
+    BOOL bFlushed = SUCCEEDED(m_file.Flush());
+    m_bSaveIncomplete = !bTruncated || !bFlushed;
+    ATLTRACE("--------------Save()\n");
+    return !m_bSaveIncomplete;
+  }
+
+  // The file now holds the whole document in order.
+  void _Save_RebuildFileMap()
+  {
     _RemoveNeedlessHiddenNode();
-    m_file.Flush();
     _FileMap_DestroyAll();
-    if(m_dwTotalSavedFile>0 && !_FileMap_InsertFile(0, m_dwTotalSavedFile, 0))
+    if(m_dwTotal>0 && !_FileMap_InsertFile(0, m_dwTotal, 0))
     {
       ATLASSERT(FALSE);
       FatalError();
-      return FALSE;
     }
-    ATLTRACE("--------------Save()\n");
-    return bRet;
   }
   
   BOOL SaveAs(LPCTSTR lpszPathName) //名前を付けて保存
@@ -1011,36 +951,120 @@ RETRY__Save_ProccessAllChunks:
   }
   
 private:
+  // Writes a temporary file next to the target and then replaces the target, so
+  // that a failure leaves the target, this document and its history unchanged.
   BOOL _SaveAs(LPCTSTR lpszPathName)
   {
-    CAtlFile dstFile;
-    if((FAILED(dstFile.Create(lpszPathName, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, CREATE_ALWAYS))))  // Open (+RW)
+    CString target = lpszPathName;
+    BOOL bExists = FALSE;
     {
-      //LastErrorMessageBox();
-      return FALSE; //Failed open
+      // Fails for a target that is read-only, in use, or the open file itself.
+      CAtlFile probe;
+      HRESULT hr = probe.Create(lpszPathName, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, OPEN_EXISTING);
+      if(SUCCEEDED(hr))
+      {
+        bExists = TRUE;
+        target = _GetLinkTarget(probe, lpszPathName);
+      }
+      else if(hr != HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND))return FALSE;
     }
-    ATLTRACE("Change File Size: %u -> %u\n", 0, m_dwTotal);
-    if(FAILED(dstFile.SetSize(m_dwTotal)))return FALSE;
 
-    BOOL bRet = _Save_ProccessAllChunks(&dstFile, TRUE/*bSaveAs*/);
-    if(!bRet)
+    CAtlFile dstFile;
+    CString temp;
+    if(!_CreateTempFileFor(target, dstFile, temp))return FALSE;
+    BOOL bWritten = _WriteAllTo(dstFile);
+    dstFile.Close(); // ReplaceFile fails while the file is open.
+    if(!bWritten || !_ReplaceWithTemp(temp, target, bExists))
     {
+      // Keep the new data in the unlikely case that the old target is gone.
+      if(!bExists || ::GetFileAttributes(target) != INVALID_FILE_ATTRIBUTES)::DeleteFile(temp);
       return FALSE;
     }
+
+    // The target is complete. If it cannot be opened, this document stays valid
+    // because it still uses the old file.
+    for(int i=0; FAILED(dstFile.Create(lpszPathName, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, OPEN_EXISTING)); i++)
+    {
+      if(i==5)return FALSE;
+      ::Sleep(100); // A virus scanner may still be using the new file.
+    }
+
+    // The old file is still open: move history that refers to it.
+    if(m_bClearUndoRedoWhenSave || !_SaveAs_ConvertUndo())_UndoRedo_DestroyAll();
+    m_savedIndex = m_redoIndex;
     m_file = dstFile;
-    m_dwTotalSavedFile = m_dwTotal;
-    _RemoveNeedlessHiddenNode();
-    m_file.Flush();
-    _FileMap_DestroyAll();
     m_filePath = lpszPathName;
-    if(m_dwTotalSavedFile>0 && !_FileMap_InsertFile(0, m_dwTotalSavedFile, 0))
-    {
-      ATLASSERT(FALSE);
-      FatalError();
-      return FALSE;
-    }
+    m_dwTotalSavedFile = m_dwTotal;
+    m_bSaveIncomplete = FALSE;
+    _Save_RebuildFileMap();
     ATLTRACE("--------------SaveAs()\n");
+    return TRUE;
+  }
+
+  BOOL _SaveAs_ConvertUndo()
+  {
+    struct _TAMAOLDFILECHUNK_HEAD oldFilemapHead;
+    BOOL bRet = _OldFileMap_Make(&oldFilemapHead, &m_file)
+      && _Save_UpdateAllDataChunkSavingType(&oldFilemapHead) == 1;
+    _OldFileMap_FreeAll(&oldFilemapHead, TRUE);
     return bRet;
+  }
+
+  // Replacing a symbolic link would drop the link, so use the file behind it.
+  static CString _GetLinkTarget(HANDLE hFile, LPCTSTR lpszPathName)
+  {
+    DWORD dwAttributes = ::GetFileAttributes(lpszPathName);
+    if(dwAttributes == INVALID_FILE_ATTRIBUTES || !(dwAttributes & FILE_ATTRIBUTE_REPARSE_POINT))return lpszPathName;
+    // Not declared for the _WIN32_WINNT used by this project.
+    typedef DWORD (WINAPI *GetFinalPath)(HANDLE, LPWSTR, DWORD, DWORD);
+    GetFinalPath pGetFinalPath = (GetFinalPath)::GetProcAddress(::GetModuleHandle(_T("kernel32.dll")), "GetFinalPathNameByHandleW");
+    WCHAR path[32768];
+    DWORD dwLength = pGetFinalPath ? pGetFinalPath(hFile, path, _countof(path), 0) : 0;
+    return dwLength && dwLength < _countof(path) ? CString(path) : CString(lpszPathName);
+  }
+
+  static BOOL _CreateTempFileFor(const CString& target, CAtlFile& file, CString& temp)
+  {
+    int nName = max(target.ReverseFind(_T('\\')), max(target.ReverseFind(_T('/')), target.ReverseFind(_T(':')))) + 1;
+    for(DWORD i=0; i<100; i++)
+    {
+      temp.Format(_T("%s~bz%08x%02x.tmp"), (LPCTSTR)target.Left(nName), ::GetCurrentProcessId() ^ ::GetTickCount(), i);
+      HRESULT hr = file.Create(temp, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, CREATE_NEW);
+      if(SUCCEEDED(hr))return TRUE;
+      if(hr != HRESULT_FROM_WIN32(ERROR_FILE_EXISTS))return FALSE;
+    }
+    return FALSE;
+  }
+
+  BOOL _WriteAllTo(CAtlFile& file)
+  {
+    // Reserve the space first so that a full disk fails at once.
+    if(FAILED(file.SetSize(m_dwTotal)))return FALSE;
+    size_t dwBufSize = SHIFTBUFSIZE;
+    LPBYTE buf = (LPBYTE)mallocMax(&dwBufSize);
+    if(!buf)return FALSE;
+    BOOL bRet = TRUE;
+    for(UINT64 dwPos = 0; bRet && dwPos < m_dwTotal; )
+    {
+      size_t dwCopySize = (size_t)min((UINT64)dwBufSize, m_dwTotal - dwPos);
+      bRet = Read(buf, dwPos, dwCopySize) && SUCCEEDED(_TAMAWriteFileEx(&file, buf, dwPos, dwCopySize));
+      dwPos += dwCopySize;
+    }
+    free(buf);
+    return bRet && SUCCEEDED(file.Flush());
+  }
+
+  static BOOL _ReplaceWithTemp(LPCTSTR temp, LPCTSTR target, BOOL bExists)
+  {
+    // ReplaceFile keeps the permissions and attributes of the target, but some
+    // file systems do not support it.
+    for(int i=0; bExists && i<5; i++)
+    {
+      if(::ReplaceFile(target, temp, NULL, REPLACEFILE_IGNORE_MERGE_ERRORS, NULL, NULL))return TRUE;
+      if(::GetLastError() != ERROR_SHARING_VIOLATION)break;
+      ::Sleep(100);
+    }
+    return ::MoveFileEx(temp, target, MOVEFILE_WRITE_THROUGH | (bExists ? MOVEFILE_REPLACE_EXISTING : 0));
   }
   
 public:
@@ -1736,7 +1760,7 @@ err_TAMAUndoRedoCreate:
   BOOL IsModified()
   {
     //if(!m_file.m_h)return FALSE;
-    return m_savedIndex != m_redoIndex;
+    return m_bSaveIncomplete || m_savedIndex != m_redoIndex;
   }
 
   BOOL IsOpen()
@@ -1948,6 +1972,7 @@ private:
   UINT64	m_dwTotal;
   UINT64	m_dwTotalSavedFile;
   BOOL	m_bReadOnly;
+  BOOL	m_bSaveIncomplete; // The last Save() failed after it changed the file or the history.
   BOOL  m_bClearUndoRedoWhenSave;
   
   DWORD m_dwRefCount;
@@ -2031,6 +2056,7 @@ private:
     m_dwTotal = 0;
     m_dwTotalSavedFile = 0;
     m_bReadOnly = FALSE;
+    m_bSaveIncomplete = FALSE;
     //m_bClearUndoRedoWhenSave = FALSE;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     _ClearInternalCacheData();
