@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "BZ.h"
 #include "BZDoc2.h"
+#include "SaveProgressDlg.h"
 
 
 
@@ -210,6 +211,26 @@ CClip_ERR2:
 
 BOOL CBZDoc2::OpenDocument(LPCTSTR lpszPathName, HWND hWnd)
 {
+  if(CSuperFileCon::HasInterruptedSave(lpszPathName))
+  {
+    CString msg;
+    msg.LoadString(IDS_ASK_RESTORE_SAVE);
+    switch(BZDarkMode::MessageBoxDark(hWnd, msg, lpszPathName, MB_YESNOCANCEL | MB_ICONWARNING))
+    {
+    case IDYES:
+      if(!CSuperFileCon::RestoreInterruptedSave(lpszPathName))
+      {
+        ErrorResMessageBox(IDS_ERR_RESTORE_SAVE, hWnd);
+        return FALSE;
+      }
+      break;
+    case IDNO:
+      CSuperFileCon::DiscardInterruptedSave(lpszPathName);
+      break;
+    default:
+      return FALSE;
+    }
+  }
   CSuperFileCon *pSFC = new CSuperFileCon();
   pSFC->SetClearUndoRedoWhenSave(options.bClearUndoRedoWhenSave);
   if(!pSFC || !pSFC->Open(lpszPathName, m_pSFC))
@@ -291,6 +312,25 @@ BOOL CBZDoc2::OnFileOpen(LPCTSTR lpszPathName, HWND hWnd)
   return TRUE;
 }
 
+// lpszPathName: NULL saves to the open file.
+BOOL CBZDoc2::SaveDocument(LPCTSTR lpszPathName, HWND hWnd)
+{
+  if(!hWnd && GetMainFrame())hWnd = GetMainFrame()->m_hWnd;
+  auto save = [&](BOOL bAllowUnprotected)
+  {
+    CSaveProgressDlg progress(hWnd, lpszPathName ? lpszPathName : m_pSFC->GetFilePath());
+    m_pSFC->SetSaveProgress(&progress);
+    BOOL bRet = lpszPathName && !bAllowUnprotected ? m_pSFC->SaveAs(lpszPathName) : m_pSFC->Save(bAllowUnprotected);
+    m_pSFC->SetSaveProgress(NULL);
+    return bRet;
+  };
+  if(save(FALSE))return TRUE;
+  if(!m_pSFC->IsProtectionFailed())return FALSE;
+  CString msg;
+  msg.LoadString(IDS_ASK_SAVE_UNPROTECTED);
+  return BZDarkMode::MessageBoxDark(hWnd, msg, m_pSFC->GetFilePath(), MB_YESNO | MB_ICONWARNING) == IDYES && save(TRUE);
+}
+
 BOOL CBZDoc2::OnFileSave(HWND hWnd)
 {
   //CWaitCursor wait;
@@ -302,15 +342,16 @@ BOOL CBZDoc2::OnFileSave(HWND hWnd)
   BOOL bRet = FALSE;
   if(m_pSFC->IsOpen())
   {
-    bRet = m_pSFC->Save();
+    bRet = SaveDocument(NULL, hWnd);
   } else {
     WCHAR szFileName[MAX_PATH] = {0};
     if(BZDarkMode::SaveFileDialog(hWnd, NULL, NULL, L"\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)", L"*.*", szFileName, MAX_PATH) && m_pSFC)
-      bRet = m_pSFC->SaveAs(szFileName);
+      bRet = SaveDocument(szFileName, hWnd);
     else return FALSE;
   }
   if(!bRet)
   {
+    if(m_pSFC->IsSaveCanceled())return FALSE;
     BZDarkMode::MessageBoxDark(hWnd, _T("Save Error"), _T("Error"), MB_OK);
     return FALSE;
   }
@@ -327,8 +368,9 @@ void CBZDoc2::OnFileSaveAs(HWND hWnd) // MFC fallback
   }
   WCHAR szFileName[MAX_PATH] = {0};
   if(BZDarkMode::SaveFileDialog(hWnd, NULL, NULL, L"\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb (*)", L"*.*", szFileName, MAX_PATH)){
-    if(!m_pSFC || !m_pSFC->SaveAs(szFileName))
+    if(!m_pSFC || !SaveDocument(szFileName, hWnd))
     {
+      if(m_pSFC && m_pSFC->IsSaveCanceled())return;
       BZDarkMode::MessageBoxDark(hWnd, _T("SaveAs Error"), _T("Error"), MB_OK);
       return;
     }

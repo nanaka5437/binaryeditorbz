@@ -103,6 +103,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="SettingDlg.h" />
     <ClInclude Include="StdAfx.h" />
+    <ClInclude Include="SaveProgressDlg.h" />
     <ClInclude Include="SuperFileCon.h" />
     <ClInclude Include="tamascrlu64v.h" />
     <ClInclude Include="tamasplit.h" />

@@ -90,6 +90,17 @@ BEGIN
     LTEXT           "(編集箇所が大きいほど恩恵があります)",IDC_STATIC,50,40,167,8
 END
 
+IDD_SAVE_PROGRESS DIALOG 0, 0, 220, 66
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION
+CAPTION "保存中"
+FONT 9, "ＭＳ Ｐゴシック"
+BEGIN
+    CONTROL         "",IDC_SAVE_FILE,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | SS_PATHELLIPSIS | WS_GROUP,8,8,204,8
+    CONTROL         "",IDC_SAVE_PROGRESS,"msctls_progress32",0x0,8,22,204,10
+    LTEXT           "",IDC_SAVE_TEXT,8,38,130,8
+    PUSHBUTTON      "キャンセル",IDCANCEL,162,44,50,14
+END
+
 IDD_INPUT DIALOG 0, 0, 150, 51
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "先頭アドレス設定"
@@ -777,6 +788,13 @@ BEGIN
     IDS_ERR_MAP_RO          "File Mapping中は、ReadOnlyモードを変更できません。\n[読み込み時リードオンリ]メニューを変更して、開き直してください。"
     IDS_ERR_OVER4G          "4GBを越えるファイルは、最後まで読み込めません。"
     IDS_ERR_COPY            "コピーするデータのサイズが大きすぎます。"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ASK_RESTORE_SAVE    "前回このファイルへの保存が中断されたため、内容が途中まで書き換わっている可能性があります。\n保存前の状態に戻しますか？\n\nその後に他のアプリでファイルを変更した場合は「いいえ」を選んでください。「いいえ」を選ぶと、復元用のデータを削除して今の内容を開きます。"
+    IDS_ERR_RESTORE_SAVE    "保存前の状態に戻せませんでした。復元用のデータは残してあります。"
+    IDS_ASK_SAVE_UNPROTECTED "中断してもファイルが壊れない方法では保存できません。空き容量の不足、フォルダーへの書き込み制限、ハードリンク、他のアプリによる使用などが考えられます。\n保護なしで保存しますか？\n\n保存中に停電や強制終了が起きると、ファイルが壊れる可能性があります。"
 END
 
 STRINGTABLE

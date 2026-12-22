@@ -91,6 +91,10 @@
 #define ID_CHAR_LAST                    32777
 #define ID_CHAR_AUTODETECT              32779
 #define ID_EDIT_VALUE                   32780
+#define IDD_SAVE_PROGRESS               148
+#define IDC_SAVE_PROGRESS               1052
+#define IDC_SAVE_TEXT                   1053
+#define IDC_SAVE_FILE                   1054
 #define ID_EDIT_READONLY                32781
 #define ID_EDIT_READONLYOPEN            32782
 #define ID_BYTEORDER_INTEL              32783
@@ -164,15 +168,18 @@
 #define IDS_EBCDIC_FILE                 61521
 #define IDS_STRUCT_FILE                 61522
 #define IDS_EDIT_RO                     61524
+#define IDS_ASK_RESTORE_SAVE            61530
+#define IDS_ERR_RESTORE_SAVE            61531
+#define IDS_ASK_SAVE_UNPROTECTED        61532
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
-#define _APS_NEXT_RESOURCE_VALUE        148
+#define _APS_NEXT_RESOURCE_VALUE        149
 #define _APS_NEXT_COMMAND_VALUE         32863
-#define _APS_NEXT_CONTROL_VALUE         1051
+#define _APS_NEXT_CONTROL_VALUE         1055
 #define _APS_NEXT_SYMED_VALUE           107
 #endif
 #endif

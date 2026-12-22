@@ -144,6 +144,9 @@
     <ClInclude Include="StdAfx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SaveProgressDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="SuperFileCon.h">
       <Filter>Header Files</Filter>
     </ClInclude>

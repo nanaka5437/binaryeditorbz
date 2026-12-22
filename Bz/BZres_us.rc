@@ -275,6 +275,17 @@ BEGIN
     PUSHBUTTON      "Reset Settings",IDB_RESETSETTINGS,108,7,57,14
 END
 
+IDD_SAVE_PROGRESS DIALOG 0, 0, 220, 66
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION
+CAPTION "Saving"
+FONT 8, "MS Sans Serif"
+BEGIN
+    CONTROL         "",IDC_SAVE_FILE,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | SS_PATHELLIPSIS | WS_GROUP,8,8,204,8
+    CONTROL         "",IDC_SAVE_PROGRESS,"msctls_progress32",0x0,8,22,204,10
+    LTEXT           "",IDC_SAVE_TEXT,8,38,130,8
+    PUSHBUTTON      "Cancel",IDCANCEL,162,44,50,14
+END
+
 IDD_INPUT DIALOG 0, 0, 150, 51
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Start address"
@@ -776,6 +787,13 @@ BEGIN
     IDS_ERR_MAP_RO          "On File Mapping, cannot change ReadOnly mode. \nChange [Read Only on Open] menu, and please Reopen"
     IDS_ERR_OVER4G          "The file exceeding 4GB cannot be read to the end."
     IDS_ERR_COPY            "Copy block too large"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ASK_RESTORE_SAVE    "The last save of this file was interrupted, so it may be partly overwritten.\nRestore the contents from before that save?\n\nChoose No if another application has changed the file since then. No deletes the recovery data and opens the file as it is."
+    IDS_ERR_RESTORE_SAVE    "The previous contents could not be restored. The recovery data has been kept."
+    IDS_ASK_SAVE_UNPROTECTED "The file cannot be saved in a way that survives an interruption. Possible reasons are low disk space, no permission to create files in the folder, hard links, or another application using the file.\nSave without protection?\n\nA power failure or crash during the save could damage the file."
 END
 
 STRINGTABLE
