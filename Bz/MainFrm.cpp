@@ -248,6 +248,50 @@ void CMainFrame::OnFilePrintSetup(UINT uNotifyCode, int nID, CWindow wndCtl)
   ::GlobalFree(dlg.m_psd.hDevMode);
   ::GlobalFree(dlg.m_psd.hDevNames);
 }
+
+// Same layout as the WTL version, with dark colors around the paper.
+void CBZPrintPreviewWindow::DoPrePaint(WTL::CDCHandle dc, RECT& rc)
+{
+  if(!BZDarkMode::IsDarkMode())
+  {
+    baseClass::DoPrePaint(dc, rc);
+    return;
+  }
+
+  WTL::CRect rcClient;
+  GetClientRect(&rcClient);
+  WTL::CRect rcArea = rcClient;
+  rcArea.DeflateRect(m_cxOffset, m_cyOffset);
+  rcArea.right = max(rcArea.left, rcArea.right);
+  rcArea.bottom = max(rcArea.top, rcArea.bottom);
+  GetPageRect(rcArea, &rc);
+
+  WTL::CBrush brBack, brShadow;
+  brBack.CreateSolidBrush(BZDarkMode::GetDlgBackgroundColor());
+  brShadow.CreateSolidBrush(RGB(0, 0, 0));
+  WTL::CRect rcLeft(rcClient.left, rcClient.top, rc.left, rcClient.bottom);
+  WTL::CRect rcRight(rc.right, rcClient.top, rcClient.right, rcClient.bottom);
+  WTL::CRect rcTop(rc.left, rcClient.top, rc.right, rc.top);
+  WTL::CRect rcBottom(rc.left, rc.bottom, rc.right, rcClient.bottom);
+  dc.FillRect(&rcLeft, brBack);
+  dc.FillRect(&rcRight, brBack);
+  dc.FillRect(&rcTop, brBack);
+  dc.FillRect(&rcBottom, brBack);
+  dc.FillRect(&rc, (HBRUSH)::GetStockObject(WHITE_BRUSH));
+  WTL::CRect rcShadowRight(rc.right, rc.top + 4, rc.right + 4, rc.bottom + 4);
+  WTL::CRect rcShadowBottom(rc.left + 4, rc.bottom, rc.right + 4, rc.bottom + 4);
+  dc.FillRect(&rcShadowRight, brShadow);
+  dc.FillRect(&rcShadowBottom, brShadow);
+}
+
+void CBZPrintPreviewWindow::DoPaint(WTL::CDCHandle dc, RECT& rc)
+{
+  int nSaved = dc.SaveDC();
+  dc.IntersectClipRect(&rc); // keep wide lines on the paper
+  baseClass::DoPaint(dc, rc);
+  dc.RestoreDC(nSaved);
+}
+
 void CMainFrame::OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
   CBZView *bzView = GetActiveBZView();
@@ -270,6 +314,7 @@ void CMainFrame::OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl)
     m_wndPrintPreview.SetPrintPreviewInfo(m_printerCur, m_devmodeCur, bzView, 0, 0);
     m_wndPrintPreview.SetPage(0);
     m_wndPrintPreview.Create(m_hWnd, rcDefault, NULL, 0, /*WS_EX_CLIENTEDGE |*/ WS_EX_STATICEDGE);
+    BZDarkMode::ApplyToScrollWindow(m_wndPrintPreview);
     m_hWndClient = m_wndPrintPreview;
     if(pSplitter)pSplitter->ShowWindow(SW_HIDE);
     m_bPrintPreview = TRUE;
@@ -1092,6 +1137,12 @@ void CMainFrame::ApplyThemeRefresh()
       BZDarkMode::ApplyToScrollWindow(pView->m_hWnd);
       pView->Invalidate(TRUE);
     }
+  }
+
+  if(m_bPrintPreview && m_wndPrintPreview.IsWindow())
+  {
+    BZDarkMode::ApplyToScrollWindow(m_wndPrintPreview);
+    m_wndPrintPreview.Invalidate(TRUE);
   }
 
   DWORD cntSubViews = (DWORD)pCoreData->m_arrSubView.GetSize();
