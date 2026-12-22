@@ -183,7 +183,7 @@ static bool SaveAsLocked()
 
 // Compares edits, undo/redo and both kinds of save with a plain byte array.
 static bool Exists(LPCWSTR name);
-static bool RandomEdits(BOOL clearUndo, unsigned seed)
+static bool RandomEdits(BOOL clearUndo, unsigned seed, UINT64 limit = 0)
 {
     std::mt19937 random(seed);
     Bytes model = Pattern(random() % 3000);
@@ -192,7 +192,9 @@ static bool RandomEdits(BOOL clearUndo, unsigned seed)
     CSuperFileCon doc;
     doc.SetClearUndoRedoWhenSave(clearUndo);
     CHECK(doc.Open(SRC));
+    doc.SetHistoryLimit(limit);
     LPCWSTR current = SRC;
+    Bytes savedModel = model;
     std::vector<Bytes> undo, redo;
     for(int step = 0; step < 150; step++)
     {
@@ -241,9 +243,22 @@ static bool RandomEdits(BOOL clearUndo, unsigned seed)
             CHECK(op == 11 ? doc.SaveAs(current) : doc.Save(random() & 1));
             CHECK(!doc.IsModified() && FileIs(current, model) && !Exists(JOURNAL));
             if(clearUndo) { undo.clear(); redo.clear(); }
+            savedModel = model;
         }
+        if(limit)
+        {
+            // Only the oldest entries may be missing, or all of them after a save.
+            CHECK(doc.GetUndoCount() <= undo.size() && (op >= 7 || doc.GetUndoCount() > 0));
+            undo.erase(undo.begin(), undo.end() - doc.GetUndoCount());
+            CHECK(doc.GetRedoCount() == redo.size() || (op >= 10 && !doc.GetRedoCount() && undo.empty()));
+            redo.resize(doc.GetRedoCount());
+            CHECK(op >= 7 && op < 10 || undo.size() < 2 || !redo.empty() || doc.GetHistoryMemory() <= limit);
+        }
+        CHECK(doc.IsModified() || model == savedModel);
         CHECK(DocIs(doc, model));
     }
+    doc.Close();
+    CHECK(doc.GetHistoryMemory() == 0); // Everything was counted and released.
     return true;
 }
 
@@ -649,6 +664,112 @@ static bool Cancel(BOOL clearUndo)
     return true;
 }
 
+static HANDLE g_lock = INVALID_HANDLE_VALUE;
+
+static void LockAfterReplace(int step)
+{
+    if(step == 7)g_lock = CreateFileW(SRC, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+}
+
+// Hidden entries stay when the new file cannot be opened after a replacement.
+// Dropping them must not lose a saved state that is not among them.
+static bool HistoryLimitDetached()
+{
+    const Bytes original = Pattern(300000);
+    CHECK(WriteAll(SRC, original));
+    CSuperFileCon doc;
+    doc.SetClearUndoRedoWhenSave(FALSE);
+    CHECK(doc.Open(SRC));
+    const Bytes fill(20000, 0x66);
+    CHECK(doc.Write((void*)fill.data(), 0, fill.size()) && doc.Write((void*)fill.data(), 50000, fill.size()));
+    CHECK(doc.Save() && doc.Undo() && doc.Insert((LPBYTE)fill.data(), 100, fill.size()) && doc.IsModified());
+    g_savePoint = LockAfterReplace;
+    const BOOL saved = doc.Save();
+    g_savePoint = NULL;
+    CHECK(g_lock != INVALID_HANDLE_VALUE);
+    CloseHandle(g_lock);
+    CHECK(saved && !doc.IsModified());
+    doc.SetHistoryLimit(1000);
+    CHECK(!doc.IsModified() && doc.GetUndoCount() == 1);
+    CHECK(doc.Undo() && doc.IsModified() && doc.Redo() && !doc.IsModified());
+    return true;
+}
+
+static bool HistoryLimit()
+{
+    const Bytes original = Pattern(3000000);
+    CHECK(WriteAll(SRC, original));
+    CSuperFileCon doc;
+    doc.SetClearUndoRedoWhenSave(FALSE);
+    CHECK(doc.Open(SRC));
+    doc.SetHistoryLimit(100000);
+    std::vector<Bytes> states(1, original);
+    // Overwriting the same place turns the data of each edit into history.
+    for(int i = 0; i < 50; i++)
+    {
+        const Bytes fill(10000, (BYTE)(i + 1));
+        CHECK(doc.Write((void*)fill.data(), 5000, fill.size()));
+        states.push_back(states.back());
+        std::copy(fill.begin(), fill.end(), states.back().begin() + 5000);
+        CHECK(doc.GetHistoryMemory() <= 100000);
+    }
+    const size_t kept = doc.GetUndoCount();
+    CHECK(kept >= 7 && kept < 12);
+    for(size_t i = 1; i <= kept; i++)CHECK(doc.Undo() && DocIs(doc, states[50 - i]));
+    // The saved state is out of reach, so this must still count as modified.
+    CHECK(!doc.Undo() && doc.IsModified());
+    for(size_t i = kept; i-- > 0; )CHECK(doc.Redo() && DocIs(doc, states[50 - i]));
+    CHECK(!doc.Redo() && doc.Save() && !doc.IsModified() && doc.Undo() && doc.IsModified() && doc.Redo() && !doc.IsModified());
+
+    // Data that is still in the document is not history.
+    doc.Close();
+    CHECK(doc.Open(SRC));
+    const Bytes large(1000000, 0x55);
+    CHECK(doc.Insert((LPBYTE)large.data(), 0, large.size()));
+    BYTE one = 1;
+    for(int i = 0; i < 20; i++)CHECK(doc.Write(&one, 2000000 + i * 2, 1));
+    CHECK(doc.GetUndoCount() == 21);
+    // Deleting it makes it history. The latest edit is kept even above the limit.
+    Bytes before((size_t)doc.GetSize());
+    CHECK(doc.Read(before.data(), 0, before.size()));
+    CHECK(doc.Delete(0, large.size()) && doc.GetUndoCount() == 1 && doc.GetHistoryMemory() > 100000);
+    CHECK(doc.Undo() && DocIs(doc, before) && doc.Redo());
+
+    doc.Close();
+    // Entries hidden by an edit after undoing a save are dropped as well.
+    CHECK(WriteAll(DST, original) && doc.Open(DST));
+    const Bytes fill(20000, 0x66);
+    for(int i = 0; i < 3; i++)CHECK(doc.Write((void*)fill.data(), i * 20000, 10000));
+    CHECK(doc.Save() && doc.Undo() && doc.Undo());
+    Bytes expected((size_t)doc.GetSize());
+    CHECK(doc.Read(expected.data(), 0, expected.size()));
+    for(int i = 0; i < 20; i++)
+    {
+        CHECK(doc.Write((void*)fill.data(), 500000, fill.size()) && doc.IsModified());
+        CHECK(doc.GetUndoCount() < 2 || doc.GetHistoryMemory() <= 100000);
+    }
+    std::copy(fill.begin(), fill.end(), expected.begin() + 500000);
+    CHECK(DocIs(doc, expected));
+    while(doc.Undo())CHECK(doc.IsModified());
+
+    doc.Close();
+    // A save does not load deleted data above the limit, but keeps newer edits.
+    CHECK(WriteAll(SRC, original) && doc.Open(SRC));
+    CHECK(doc.Delete(1000, 1000000) && doc.Write(&one, 0, 1) && doc.Write(&one, 1, 1));
+    CHECK(doc.Save() && doc.GetUndoCount() == 2 && doc.GetHistoryMemory() <= 100000 && !doc.IsModified());
+    expected = original;
+    expected.erase(expected.begin() + 1000, expected.begin() + 1001000);
+    CHECK(doc.Undo() && doc.Undo() && DocIs(doc, expected) && !doc.Undo());
+    // Without a limit everything can be undone.
+    doc.Close();
+    CHECK(WriteAll(SRC, original) && doc.Open(SRC));
+    doc.SetHistoryLimit(0);
+    CHECK(doc.Delete(1000, 1000000) && doc.Write(&one, 0, 1) && doc.Save() && doc.Undo() && doc.Undo() && DocIs(doc, original));
+    doc.Close();
+    CHECK(doc.GetHistoryMemory() == 0);
+    return true;
+}
+
 static bool Untitled()
 {
     DeleteFileW(DST);
@@ -685,13 +806,14 @@ int wmain(int argc, wchar_t** argv)
     else if(name == L"replace-keep")ok = ReplaceKeepsFile();
     else if(name == L"cancel")ok = Cancel(TRUE);
     else if(name == L"cancel-undo")ok = Cancel(FALSE);
+    else if(name == L"history")ok = HistoryLimit() && HistoryLimitDetached();
     else if(name == L"untitled")ok = Untitled();
     else if(name.compare(0, 7, L"random-") == 0) // one of four independent parts
     {
         ok = true;
         for(unsigned seed = _wtoi(name.c_str() + 7) * 10, end = seed + 10; ok && seed < end; seed++)
         {
-            ok = RandomEdits(seed & 1, seed);
+            ok = RandomEdits(seed & 1, seed) && RandomEdits(seed % 5 == 0, seed + 1000, 1500 + seed * 100);
             if(!ok)printf("seed %u\n", seed);
         }
     }

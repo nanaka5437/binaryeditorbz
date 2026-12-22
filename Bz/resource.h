@@ -95,6 +95,7 @@
 #define IDC_SAVE_PROGRESS               1052
 #define IDC_SAVE_TEXT                   1053
 #define IDC_SAVE_FILE                   1054
+#define IDE_UNDOMEMORYLIMIT             1055
 #define ID_EDIT_READONLY                32781
 #define ID_EDIT_READONLYOPEN            32782
 #define ID_BYTEORDER_INTEL              32783
@@ -179,7 +180,7 @@
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        149
 #define _APS_NEXT_COMMAND_VALUE         32863
-#define _APS_NEXT_CONTROL_VALUE         1055
+#define _APS_NEXT_CONTROL_VALUE         1056
 #define _APS_NEXT_SYMED_VALUE           107
 #endif
 #endif

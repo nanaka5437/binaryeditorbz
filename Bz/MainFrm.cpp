@@ -293,6 +293,7 @@ void CMainFrame::OnToolsSetting(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
   BOOL bQWordAddr = options.bQWordAddr;
   BOOL bClearUndoRedoWhenSave = options.bClearUndoRedoWhenSave;
+  int nUndoMemoryLimit = options.nUndoMemoryLimit;
   int nOldThemeMode = options.nThemeMode;
   CSettingDlg dlgSetting;
   dlgSetting.DoModal();
@@ -305,14 +306,16 @@ void CMainFrame::OnToolsSetting(UINT uNotifyCode, int nID, CWindow wndCtl)
   {
     RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
   }
-  if(bClearUndoRedoWhenSave != options.bClearUndoRedoWhenSave)
+  if(bClearUndoRedoWhenSave != options.bClearUndoRedoWhenSave || nUndoMemoryLimit != options.nUndoMemoryLimit)
   {
     CBZCoreData *pCoreData = CBZCoreData::GetInstance();
     DWORD nDoc = pCoreData->GetCountBZDoc2();
     for(DWORD i=0; i<nDoc; i++)
     {
       CBZDoc2 *doc = pCoreData->GetBZDoc2(i);
-      if(doc)doc->SetClearUndoRedoWhenSave(options.bClearUndoRedoWhenSave);
+      if(!doc)continue;
+      doc->SetClearUndoRedoWhenSave(options.bClearUndoRedoWhenSave);
+      doc->SetHistoryLimit(options.GetUndoMemoryLimit());
     }
   }
 }

@@ -43,6 +43,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #define SHIFTBUFSIZE 8*1024*1024
 
+// Default memory limit of the undo history.
+#ifdef _WIN64
+#define SFC_HISTORY_LIMIT_MB 1024
+#else
+#define SFC_HISTORY_LIMIT_MB 256
+#endif
+
 // Tests define this to interrupt a save at a given step.
 #ifndef SFC_SAVE_TEST_POINT
 #define SFC_SAVE_TEST_POINT(step)
@@ -56,6 +63,8 @@ typedef struct _TAMADataBuf
 {
   LPBYTE pData;
   DWORD nRefCount;
+  DWORD nLiveScan; // for _GetLiveMemory()
+  UINT64 dwSize;
 } TAMADataBuf;
 typedef struct _TAMADataChunk
 {
@@ -170,9 +179,13 @@ public:
     m_bSaveIncomplete = m_bProtectionFailed = m_bRollbackPending = FALSE;
     m_bClearUndoRedoWhenSave = FALSE;
     m_pSaveProgress = NULL;
+    m_dwBufMemory = 0;
+    m_nLiveScan = 0;
+    m_dwHistoryLimit = (UINT64)SFC_HISTORY_LIMIT_MB << 20;
     m_bSaveCanceled = FALSE;
     m_dwProgressDone = m_dwProgressTotal = 0;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
+    m_bSavedStateLost = FALSE;
     m_dwRefCount = 1;
     
     m_dwCacheStart = m_dwCacheSize = 0;
@@ -289,6 +302,7 @@ public:
     }
     m_undo.RemoveAll();
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
+    m_bSavedStateLost = FALSE;
     ATLASSERT(m_undo.GetCount()==0);
   }
   void _ClearSavedFlags()
@@ -738,13 +752,16 @@ public:
     *pNRemain -= nChunkSize;
     return dataChunk;
   }
-  TAMADataBuf* _TAMADataBuf_CreateAssign(LPBYTE pData, DWORD nRefCount = 0)
+  TAMADataBuf* _TAMADataBuf_CreateAssign(LPBYTE pData, UINT64 dwSize, DWORD nRefCount = 0)
   {
     TAMADataBuf *pDataBuf = (TAMADataBuf *)malloc(sizeof(TAMADataBuf));
     if(pDataBuf)
     {
       pDataBuf->pData = pData;
       pDataBuf->nRefCount = nRefCount;
+      pDataBuf->nLiveScan = 0;
+      pDataBuf->dwSize = dwSize;
+      m_dwBufMemory += dwSize;
 #ifdef TRACE_TAMADATABUF
       ATLTRACE("cDataBuf(0x%08X) nRefCount: %d\n", pDataBuf, pDataBuf->nRefCount);
 #endif
@@ -765,6 +782,9 @@ public:
       return NULL;
     }
     pDataBuf->nRefCount = nRefCount;
+    pDataBuf->nLiveScan = 0;
+    pDataBuf->dwSize = dwNewAlloc;
+    m_dwBufMemory += dwNewAlloc;
 #ifdef TRACE_TAMADATABUF
     ATLTRACE("cDataBuf(0x%08X) nRefCount: %d\n", pDataBuf, pDataBuf->nRefCount);
 #endif
@@ -848,7 +868,7 @@ RETRY__Save_ProccessAllChunks:
 #endif //DEBUG
 #endif //GTEST
     //_UndoRedo_CreateRefSrcFileDataChunk();
-    m_savedIndex = m_redoIndex;
+    _MarkSaved();
     return TRUE;
   }
   
@@ -1229,7 +1249,7 @@ private:
     SFC_SAVE_TEST_POINT(4);
     if(bJournal)_Journal_Remove(journal, journalPath);
     if(m_bClearUndoRedoWhenSave)_UndoRedo_DestroyAll();
-    m_savedIndex = m_redoIndex;
+    _MarkSaved();
     m_dwTotalSavedFile = m_dwTotal;
     m_bSaveIncomplete = !bFlushed;
     _Save_RebuildFileMap();
@@ -1288,11 +1308,11 @@ private:
       // data, which is still readable.
       m_detachedTarget = target;
       if(m_bClearUndoRedoWhenSave)_UndoRedo_DestroyAll();
-      m_savedIndex = m_redoIndex;
+      _MarkSaved();
       return TRUE;
     }
     if(m_bClearUndoRedoWhenSave || !_Save_ConvertUndo())_UndoRedo_DestroyAll();
-    m_savedIndex = m_redoIndex;
+    _MarkSaved();
     m_file = newFile;
     m_detachedTarget.Empty();
     m_dwTotalSavedFile = m_dwTotal;
@@ -1331,6 +1351,8 @@ public:
       ATLASSERT(FALSE);
       FatalError();
     }
+    // Data that the document now reads from the file may be left to the history.
+    _LimitHistory();
   }
   
   BOOL SaveAs(LPCTSTR lpszPathName) //名前を付けて保存
@@ -1386,7 +1408,7 @@ private:
 
     // The old file is still open: move history that refers to it.
     if(m_bClearUndoRedoWhenSave || !_Save_ConvertUndo())_UndoRedo_DestroyAll();
-    m_savedIndex = m_redoIndex;
+    _MarkSaved();
     m_file = dstFile;
     m_filePath = lpszPathName;
     m_detachedTarget.Empty();
@@ -1621,6 +1643,7 @@ public:
     BOOL bRet = _WriteAssign(srcDataDetached, dwStart, dwSize);
     if(bRet)ClearCache(dwStart, dwSize);
     else ClearCache();
+    if(bRet)_LimitHistory();
     return bRet;
   }
   _inline BOOL _WriteAssign(void *srcDataDetached/*Write()失敗した場合は呼び出し元で開放すること*/, UINT64 dwStart, size_t dwSize)
@@ -1752,6 +1775,7 @@ err_TAMAUndoRedoCreate:
     BOOL bRet = _InsertAssign(srcDataDetached, dwInsStart, dwInsSize);
     if(bRet)ClearCache(dwInsStart);
     else ClearCache();
+    if(bRet)_LimitHistory();
     return bRet;
   }
   _inline BOOL _InsertAssign(LPBYTE srcDataDetached/*Insert()失敗した場合は呼び出し元で開放すること*/, UINT64 dwInsStart, UINT64 dwInsSize)
@@ -1794,6 +1818,7 @@ err_TAMAUndoRedoCreate:
     BOOL bRet = _Delete(dwDelStart, dwDelSize);
     if(bRet)ClearCache(dwDelStart);
     else ClearCache();
+    if(bRet)_LimitHistory();
     return bRet;
   }
   _inline BOOL _Delete(UINT64 dwDelStart, UINT64 dwDelSize)
@@ -2121,6 +2146,98 @@ err_TAMAUndoRedoCreate:
     if(pRetStart)*pRetStart = undo->dwStart;
     return TRUE;
   }
+  // Limits the memory for undo and redo data. The oldest entries are dropped
+  // first; the latest edit can always be undone. 0 means no limit.
+  void SetHistoryLimit(UINT64 dwLimit)
+  {
+    m_dwHistoryLimit = dwLimit;
+    _LimitHistory();
+  }
+  // Memory that only the history uses, not data that is also in the document.
+  UINT64 GetHistoryMemory()
+  {
+    return m_dwBufMemory - _GetLiveMemory() + (UINT64)m_undo.GetCount() * HISTORY_ENTRY_SIZE;
+  }
+
+private:
+  enum { HISTORY_ENTRY_SIZE = 256 }; // estimated size of the structures of an entry
+
+  void _MarkSaved()
+  {
+    m_savedIndex = m_redoIndex;
+    m_bSavedStateLost = FALSE;
+  }
+  UINT64 _GetLiveMemory()
+  {
+    UINT64 dwSize = 0;
+    if(++m_nLiveScan == 0)m_nLiveScan = 1;
+    TAMAFILECHUNK *pChunk;
+    RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
+    {
+      if(pChunk->dataChunk->dataType != CHUNK_MEM)continue;
+      TAMADataBuf *pDataBuf = pChunk->dataChunk->dataMem;
+      if(!pDataBuf || pDataBuf->nLiveScan == m_nLiveScan)continue;
+      pDataBuf->nLiveScan = m_nLiveScan;
+      dwSize += pDataBuf->dwSize;
+    }
+    return dwSize;
+  }
+  void _LimitHistory()
+  {
+    // The first check is cheap and nearly always enough.
+    if(!m_dwHistoryLimit || m_dwBufMemory + (UINT64)m_undo.GetCount() * HISTORY_ENTRY_SIZE <= m_dwHistoryLimit)return;
+    if(GetHistoryMemory() <= m_dwHistoryLimit)return;
+    if(m_dwHiddenSize)
+    {
+      // Hidden entries cannot be reached by undo or redo. The saved state is
+      // usually among them, but not after a save that kept them.
+      const BOOL bSavedHidden = m_dwHiddenStart < m_savedIndex && m_savedIndex < m_dwHiddenStart + m_dwHiddenSize;
+      if(bSavedHidden)m_savedIndex = 0;
+      _RemoveNeedlessHiddenNode();
+      if(bSavedHidden)m_bSavedStateLost = TRUE;
+    }
+    UINT64 dwMemory = GetHistoryMemory();
+    // Drop some more, so that this is not needed again at every edit.
+    const UINT64 dwTarget = m_dwHistoryLimit - m_dwHistoryLimit / 8;
+    size_t nDrop = 0;
+    while(nDrop + 1 < m_redoIndex && dwMemory > dwTarget)
+    {
+      const UINT64 dwBefore = m_dwBufMemory;
+      _UndoRedo_ReleaseByIndex(nDrop++);
+      dwMemory -= dwBefore - m_dwBufMemory + HISTORY_ENTRY_SIZE;
+    }
+    _UndoRedo_ForgetOldest(nDrop);
+  }
+  // Drops the oldest entries, and all if the current state is not reachable then.
+  void _UndoRedo_DropOldest(size_t nDrop)
+  {
+    if(m_dwHiddenSize && nDrop > m_dwHiddenStart)nDrop = max(nDrop, m_dwHiddenStart + m_dwHiddenSize);
+    if(nDrop > m_redoIndex)nDrop = m_undo.GetCount();
+    for(size_t i=0; i<nDrop; i++)_UndoRedo_ReleaseByIndex(i);
+    _UndoRedo_ForgetOldest(nDrop);
+  }
+  // Removes entries that are already released.
+  void _UndoRedo_ForgetOldest(size_t nDrop)
+  {
+    if(!nDrop)return;
+    m_undo.RemoveAt(0, nDrop);
+    if(m_dwHiddenSize)
+    {
+      if(m_dwHiddenStart < nDrop)m_dwHiddenStart = m_dwHiddenSize = 0;
+      else m_dwHiddenStart -= nDrop;
+    }
+    const BOOL bAtSaved = m_savedIndex == m_redoIndex;
+    m_redoIndex = m_redoIndex > nDrop ? m_redoIndex - nDrop : 0;
+    if(bAtSaved)m_savedIndex = m_redoIndex;
+    else if(m_savedIndex >= nDrop && m_undo.GetCount())m_savedIndex -= nDrop;
+    else
+    {
+      m_savedIndex = 0;
+      m_bSavedStateLost = TRUE;
+    }
+  }
+
+public:
   size_t GetUndoCount()
   {
     size_t nUndoSize = m_redoIndex;
@@ -2175,7 +2292,7 @@ err_TAMAUndoRedoCreate:
   BOOL IsModified()
   {
     //if(!m_file.m_h)return FALSE;
-    return m_bSaveIncomplete || m_savedIndex != m_redoIndex;
+    return m_bSaveIncomplete || m_bSavedStateLost || m_savedIndex != m_redoIndex;
   }
 
   BOOL IsOpen()
@@ -2404,6 +2521,10 @@ private:
 
   size_t m_dwHiddenStart;
   size_t m_dwHiddenSize;
+  BOOL m_bSavedStateLost; // The entries that lead to the saved state were dropped.
+  UINT64 m_dwHistoryLimit; // 0: unlimited
+  UINT64 m_dwBufMemory; // All TAMADataBuf data, of the document and the history.
+  DWORD m_nLiveScan;
 
   struct _TAMAFILECHUNK_HEAD m_filemapHead;
   
@@ -2481,6 +2602,7 @@ private:
     m_bSaveIncomplete = m_bProtectionFailed = m_bRollbackPending = FALSE;
     //m_bClearUndoRedoWhenSave = FALSE;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
+    m_bSavedStateLost = FALSE;
     _ClearInternalCacheData();
   }
 
@@ -2724,6 +2846,7 @@ FFL_ERR1:
 #endif
     if(pDataBuf->nRefCount==0 || --(pDataBuf->nRefCount) == 0)
     {
+      m_dwBufMemory -= pDataBuf->dwSize;
       if(pDataBuf->pData && bFreeRawPointer)free(pDataBuf->pData);
       free(pDataBuf);
       return TRUE;
@@ -3008,7 +3131,7 @@ FFL_ERR1:
 
   TAMADataChunk* _TAMADataChunk_CreateMemAssignRawPointer(UINT64 dwSize, UINT64 dwSkipOffset, LPBYTE srcDataDetached)
   {
-    TAMADataBuf *pTAMADataBuf = _TAMADataBuf_CreateAssign(srcDataDetached, 0/*nRefCount*/);
+    TAMADataBuf *pTAMADataBuf = _TAMADataBuf_CreateAssign(srcDataDetached, dwSkipOffset + dwSize, 0/*nRefCount*/);
     if(!pTAMADataBuf)
     {
       ATLASSERT(FALSE);
@@ -3341,7 +3464,44 @@ FFL_ERR1:
   }
 
 
+  // Finds what the history needs of the old file and loads the parts that are
+  // not in the new file. Drops the oldest entries if that exceeds the limit.
   BOOL _OldFileMap_Make(struct _TAMAOLDFILECHUNK_HEAD *pOldFilemapHead, CAtlFile *pFile)
+  {
+    if(!_OldFileMap_Build(pOldFilemapHead, 0))return FALSE;
+    if(m_dwHistoryLimit && _OldFileMap_GetLoadSize(pOldFilemapHead))
+    {
+      const UINT64 dwMemory = GetHistoryMemory();
+      const UINT64 dwFree = m_dwHistoryLimit > dwMemory ? m_dwHistoryLimit - dwMemory : 0;
+      if(_OldFileMap_GetLoadSize(pOldFilemapHead) > dwFree)
+      {
+        size_t nLow = 0, nHigh = m_undo.GetCount(); // nLow is too few, nHigh is enough.
+        while(nHigh - nLow > 1)
+        {
+          const size_t nMiddle = nLow + (nHigh - nLow) / 2;
+          _OldFileMap_FreeAll(pOldFilemapHead, TRUE);
+          if(!_OldFileMap_Build(pOldFilemapHead, nMiddle))return FALSE;
+          if(_OldFileMap_GetLoadSize(pOldFilemapHead) > dwFree)nLow = nMiddle;
+          else nHigh = nMiddle;
+        }
+        _OldFileMap_FreeAll(pOldFilemapHead, TRUE);
+        _UndoRedo_DropOldest(nHigh);
+        if(!_OldFileMap_Build(pOldFilemapHead, 0))return FALSE;
+      }
+    }
+    return _OldFileMap_Load(pOldFilemapHead, pFile);
+  }
+  UINT64 _OldFileMap_GetLoadSize(struct _TAMAOLDFILECHUNK_HEAD *pOldFilemapHead)
+  {
+    UINT64 dwSize = 0;
+    TAMAOLDFILECHUNK *pChunk;
+    RB_FOREACH(pChunk, _TAMAOLDFILECHUNK_HEAD, pOldFilemapHead)
+    {
+      if(pChunk->type==OF_FD)dwSize += pChunk->dwEnd - pChunk->dwStart + 1;
+    }
+    return dwSize;
+  }
+  BOOL _OldFileMap_Build(struct _TAMAOLDFILECHUNK_HEAD *pOldFilemapHead, size_t nFirstEntry)
   {
     RB_INIT(pOldFilemapHead);
     {//init map
@@ -3390,7 +3550,7 @@ FFL_ERR1:
       }
     }
     size_t nUndo = m_undo.GetCount();
-    for(size_t i=0; i < nUndo; i++)
+    for(size_t i=nFirstEntry; i < nUndo; i++)
     {
       TAMAUndoRedo *undo = m_undo[i];
       ATLASSERT(undo);
@@ -3448,7 +3608,10 @@ FFL_ERR1:
       return FALSE;
     }
 //#endif
-
+    return TRUE;
+  }
+  BOOL _OldFileMap_Load(struct _TAMAOLDFILECHUNK_HEAD *pOldFilemapHead, CAtlFile *pFile)
+  {
     //FDチャンクのメモリ確保。ファイルからデータ読み込み
     TAMAOLDFILECHUNK *pOldFileChunk;
     RB_FOREACH(pOldFileChunk, _TAMAOLDFILECHUNK_HEAD, pOldFilemapHead)

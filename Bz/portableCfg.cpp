@@ -31,7 +31,7 @@ typedef struct Scanner
     PassData val;
 } Scanner;
 
-enum {TYPE_CharSet=0, TYPE_AutoDetect, TYPE_ByteOrder, TYPE_FontName, TYPE_FontStyle, TYPE_FontSize, TYPE_FrameLeft, TYPE_FrameTop, TYPE_CmdShow, TYPE_FrameHeight, TYPE_FrameHeight2, TYPE_FrameWidth2, TYPE_SplitHPos, TYPE_SplitVPos, TYPE_SplitStruct, TYPE_StructView, TYPE_ComboHeight, TYPE_Language, TYPE_DetectMax, TYPE_BarState, TYPE_ReadOnly, TYPE_BmpWidth, TYPE_BmpZoom, TYPE_BmpPallet, TYPE_MaxOnMemory, TYPE_MaxMapSize, TYPE_TagAll, TYPE_SubCursor, TYPE_Colors, TYPE_MemberColumns2, TYPE_PageMargin, TYPE_DumpHeader, TYPE_DumpPage, TYPE_QWordAddr, TYPE_ClearUndoRedoWhenSave, TYPE_SyncScroll, TYPE_Grid, TYPE_BmpColorWidth, TYPE_InspectView, TYPE_AnalyzerView, TYPE_BmpAddressTooltip, TYPE_MiniToolbar, TYPE_lastPalletName, TYPE_LastSplitView, TYPE_ThemeMode, TYPE_PortableVersion};
+enum {TYPE_CharSet=0, TYPE_AutoDetect, TYPE_ByteOrder, TYPE_FontName, TYPE_FontStyle, TYPE_FontSize, TYPE_FrameLeft, TYPE_FrameTop, TYPE_CmdShow, TYPE_FrameHeight, TYPE_FrameHeight2, TYPE_FrameWidth2, TYPE_SplitHPos, TYPE_SplitVPos, TYPE_SplitStruct, TYPE_StructView, TYPE_ComboHeight, TYPE_Language, TYPE_DetectMax, TYPE_BarState, TYPE_ReadOnly, TYPE_BmpWidth, TYPE_BmpZoom, TYPE_BmpPallet, TYPE_MaxOnMemory, TYPE_MaxMapSize, TYPE_TagAll, TYPE_SubCursor, TYPE_Colors, TYPE_MemberColumns2, TYPE_PageMargin, TYPE_DumpHeader, TYPE_DumpPage, TYPE_QWordAddr, TYPE_ClearUndoRedoWhenSave, TYPE_UndoMemoryLimit, TYPE_SyncScroll, TYPE_Grid, TYPE_BmpColorWidth, TYPE_InspectView, TYPE_AnalyzerView, TYPE_BmpAddressTooltip, TYPE_MiniToolbar, TYPE_lastPalletName, TYPE_LastSplitView, TYPE_ThemeMode, TYPE_PortableVersion};
 
 static int g_cfgVer = 0;
 static int g_numReadColors = 0;
@@ -70,6 +70,7 @@ case TYPE_SubCursor: options.bSubCursor = val; break;
 case TYPE_DumpPage: options.nDumpPage = val; break;
 case TYPE_QWordAddr: options.bQWordAddr = val; break;
 case TYPE_ClearUndoRedoWhenSave: options.bClearUndoRedoWhenSave = val; break;
+case TYPE_UndoMemoryLimit: options.nUndoMemoryLimit = val; break;
 case TYPE_SyncScroll: options.bSyncScroll = val; break;
 case TYPE_Grid: options.iGrid = val; break;
 case TYPE_BmpColorWidth: options.nBmpColorWidth = val; break;
@@ -223,17 +224,17 @@ std:
 	yych = *YYCURSOR;
 	switch (yych) {
 	case '\t':
-	case ' ':	goto yy20;
-	case '\n':	goto yy37;
+	case ' ':	goto yy21;
+	case '\n':	goto yy38;
 	case '\v':
-	case '\f':	goto yy36;
-	case '\r':	goto yy39;
-	case 0x1A:	goto yy34;
-	case '"':	goto yy25;
-	case '#':	goto yy24;
+	case '\f':	goto yy37;
+	case '\r':	goto yy40;
+	case 0x1A:	goto yy35;
+	case '"':	goto yy26;
+	case '#':	goto yy25;
 	case '+':
-	case '-':	goto yy19;
-	case ',':	goto yy32;
+	case '-':	goto yy20;
+	case ',':	goto yy33;
 	case '/':	goto yy2;
 	case '0':
 	case '1':
@@ -244,15 +245,15 @@ std:
 	case '6':
 	case '7':
 	case '8':
-	case '9':	goto yy22;
-	case '=':	goto yy26;
+	case '9':	goto yy23;
+	case '=':	goto yy27;
 	case 'A':	goto yy6;
 	case 'B':	goto yy7;
 	case 'C':	goto yy5;
 	case 'D':	goto yy11;
 	case 'F':	goto yy8;
-	case 'G':	goto yy16;
-	case 'I':	goto yy17;
+	case 'G':	goto yy17;
+	case 'I':	goto yy18;
 	case 'L':	goto yy10;
 	case 'M':	goto yy13;
 	case 'P':	goto yy4;
@@ -260,16 +261,17 @@ std:
 	case 'R':	goto yy12;
 	case 'S':	goto yy9;
 	case 'T':	goto yy14;
-	case 'l':	goto yy18;
-	case '{':	goto yy28;
-	case '}':	goto yy30;
-	default:	goto yy40;
+	case 'U':	goto yy16;
+	case 'l':	goto yy19;
+	case '{':	goto yy29;
+	case '}':	goto yy31;
+	default:	goto yy41;
 	}
 yy2:
 	++YYCURSOR;
 	switch ((yych = *YYCURSOR)) {
-	case '*':	goto yy475;
-	case '/':	goto yy473;
+	case '*':	goto yy491;
+	case '/':	goto yy489;
 	default:	goto yy3;
 	}
 yy3:
@@ -281,128 +283,135 @@ yy4:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'a':	goto yy448;
-	case 'o':	goto yy449;
+	case 'a':	goto yy464;
+	case 'o':	goto yy465;
 	default:	goto yy3;
 	}
 yy5:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'h':	goto yy400;
-	case 'l':	goto yy397;
-	case 'm':	goto yy399;
-	case 'o':	goto yy398;
+	case 'h':	goto yy416;
+	case 'l':	goto yy413;
+	case 'm':	goto yy415;
+	case 'o':	goto yy414;
 	default:	goto yy3;
 	}
 yy6:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'n':	goto yy375;
-	case 'u':	goto yy376;
+	case 'n':	goto yy391;
+	case 'u':	goto yy392;
 	default:	goto yy3;
 	}
 yy7:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'a':	goto yy313;
-	case 'm':	goto yy312;
-	case 'y':	goto yy314;
+	case 'a':	goto yy329;
+	case 'm':	goto yy328;
+	case 'y':	goto yy330;
 	default:	goto yy3;
 	}
 yy8:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'o':	goto yy266;
-	case 'r':	goto yy265;
+	case 'o':	goto yy282;
+	case 'r':	goto yy281;
 	default:	goto yy3;
 	}
 yy9:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'p':	goto yy218;
-	case 't':	goto yy217;
-	case 'u':	goto yy216;
-	case 'y':	goto yy215;
+	case 'p':	goto yy234;
+	case 't':	goto yy233;
+	case 'u':	goto yy232;
+	case 'y':	goto yy231;
 	default:	goto yy3;
 	}
 yy10:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'a':	goto yy195;
+	case 'a':	goto yy211;
 	default:	goto yy3;
 	}
 yy11:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'e':	goto yy172;
-	case 'u':	goto yy171;
+	case 'e':	goto yy188;
+	case 'u':	goto yy187;
 	default:	goto yy3;
 	}
 yy12:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'e':	goto yy163;
+	case 'e':	goto yy179;
 	default:	goto yy3;
 	}
 yy13:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'a':	goto yy121;
-	case 'e':	goto yy120;
-	case 'i':	goto yy119;
+	case 'a':	goto yy137;
+	case 'e':	goto yy136;
+	case 'i':	goto yy135;
 	default:	goto yy3;
 	}
 yy14:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'a':	goto yy105;
-	case 'h':	goto yy104;
+	case 'a':	goto yy121;
+	case 'h':	goto yy120;
 	default:	goto yy3;
 	}
 yy15:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'W':	goto yy95;
+	case 'W':	goto yy111;
 	default:	goto yy3;
 	}
 yy16:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'r':	goto yy91;
+	case 'n':	goto yy96;
 	default:	goto yy3;
 	}
 yy17:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'n':	goto yy80;
+	case 'r':	goto yy92;
 	default:	goto yy3;
 	}
 yy18:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
-	case 'a':	goto yy66;
+	case 'n':	goto yy81;
 	default:	goto yy3;
 	}
 yy19:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
+	case 'a':	goto yy67;
+	default:	goto yy3;
+	}
+yy20:
+	yyaccept = 0;
+	yych = *(YYMARKER = ++YYCURSOR);
+	switch (yych) {
 	case '\t':
-	case ' ':	goto yy64;
+	case ' ':	goto yy65;
 	case '0':
 	case '1':
 	case '2':
@@ -412,20 +421,20 @@ yy19:
 	case '6':
 	case '7':
 	case '8':
-	case '9':	goto yy60;
+	case '9':	goto yy61;
 	default:	goto yy3;
 	}
-yy20:
-	++YYCURSOR;
-	yych = *YYCURSOR;
-	goto yy63;
 yy21:
-	{ if(cursor == s->eof)RET(0); goto std; }
-yy22:
 	++YYCURSOR;
 	yych = *YYCURSOR;
-	goto yy61;
+	goto yy64;
+yy22:
+	{ if(cursor == s->eof)RET(0); goto std; }
 yy23:
+	++YYCURSOR;
+	yych = *YYCURSOR;
+	goto yy62;
+yy24:
 	{ uchar *start = s->tok;
 				bool bMinus = false;
 				if(*start == '-')bMinus = true;
@@ -434,124 +443,9 @@ yy23:
 				tmp.SetString((const char *)(start), cursor - start);
 				s->val.i = bMinus ? -atoi(tmp) : atoi(tmp);
 				RET(INTVAL); }
-yy24:
-	yyaccept = 0;
-	yych = *(YYMARKER = ++YYCURSOR);
-	switch (yych) {
-	case '0':
-	case '1':
-	case '2':
-	case '3':
-	case '4':
-	case '5':
-	case '6':
-	case '7':
-	case '8':
-	case '9':
-	case 'A':
-	case 'B':
-	case 'C':
-	case 'D':
-	case 'E':
-	case 'F':
-	case 'a':
-	case 'b':
-	case 'c':
-	case 'd':
-	case 'e':
-	case 'f':	goto yy50;
-	default:	goto yy3;
-	}
 yy25:
 	yyaccept = 0;
 	yych = *(YYMARKER = ++YYCURSOR);
-	switch (yych) {
-	case '\n':	goto yy3;
-	default:	goto yy45;
-	}
-yy26:
-	++YYCURSOR;
-	{ RET(EQ); }
-yy28:
-	++YYCURSOR;
-	{ RET(BR1); }
-yy30:
-	++YYCURSOR;
-	{ RET(BR2); }
-yy32:
-	++YYCURSOR;
-	{ RET(COMMA); }
-yy34:
-	++YYCURSOR;
-	{ RET(0);/*EOF*/ }
-yy36:
-	yych = *++YYCURSOR;
-	goto yy43;
-yy37:
-	++YYCURSOR;
-yy38:
-	{
-    if(cursor == s->eof)RET(0);
-    s->pos = cursor; s->line++;
-    goto std;
-  }
-yy39:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case '\n':	goto yy41;
-	default:	goto yy38;
-	}
-yy40:
-	yych = *++YYCURSOR;
-	goto yy3;
-yy41:
-	yych = *++YYCURSOR;
-	goto yy38;
-yy42:
-	++YYCURSOR;
-	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
-	yych = *YYCURSOR;
-yy43:
-	switch (yych) {
-	case '\t':
-	case '\v':
-	case '\f':
-	case ' ':	goto yy42;
-	default:	goto yy21;
-	}
-yy44:
-	++YYCURSOR;
-	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
-	yych = *YYCURSOR;
-yy45:
-	switch (yych) {
-	case '\n':	goto yy46;
-	case '"':	goto yy48;
-	case '\\':	goto yy47;
-	default:	goto yy44;
-	}
-yy46:
-	YYCURSOR = YYMARKER;
-	if (yyaccept == 0) {
-		goto yy3;
-	} else {
-		goto yy56;
-	}
-yy47:
-	++YYCURSOR;
-	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
-	yych = *YYCURSOR;
-	switch (yych) {
-	case 0x00:
-	case '\n':
-	case '\r':	goto yy46;
-	default:	goto yy44;
-	}
-yy48:
-	++YYCURSOR;
-	{ s->val.str = new CString(); *(s->val.str) = ReadStr(s->tok + 1, cursor - s->tok -2); RET(STRVAL); }
-yy50:
-	yych = *++YYCURSOR;
 	switch (yych) {
 	case '0':
 	case '1':
@@ -575,8 +469,96 @@ yy50:
 	case 'd':
 	case 'e':
 	case 'f':	goto yy51;
+	default:	goto yy3;
+	}
+yy26:
+	yyaccept = 0;
+	yych = *(YYMARKER = ++YYCURSOR);
+	switch (yych) {
+	case '\n':	goto yy3;
 	default:	goto yy46;
 	}
+yy27:
+	++YYCURSOR;
+	{ RET(EQ); }
+yy29:
+	++YYCURSOR;
+	{ RET(BR1); }
+yy31:
+	++YYCURSOR;
+	{ RET(BR2); }
+yy33:
+	++YYCURSOR;
+	{ RET(COMMA); }
+yy35:
+	++YYCURSOR;
+	{ RET(0);/*EOF*/ }
+yy37:
+	yych = *++YYCURSOR;
+	goto yy44;
+yy38:
+	++YYCURSOR;
+yy39:
+	{
+    if(cursor == s->eof)RET(0);
+    s->pos = cursor; s->line++;
+    goto std;
+  }
+yy40:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case '\n':	goto yy42;
+	default:	goto yy39;
+	}
+yy41:
+	yych = *++YYCURSOR;
+	goto yy3;
+yy42:
+	yych = *++YYCURSOR;
+	goto yy39;
+yy43:
+	++YYCURSOR;
+	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
+	yych = *YYCURSOR;
+yy44:
+	switch (yych) {
+	case '\t':
+	case '\v':
+	case '\f':
+	case ' ':	goto yy43;
+	default:	goto yy22;
+	}
+yy45:
+	++YYCURSOR;
+	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
+	yych = *YYCURSOR;
+yy46:
+	switch (yych) {
+	case '\n':	goto yy47;
+	case '"':	goto yy49;
+	case '\\':	goto yy48;
+	default:	goto yy45;
+	}
+yy47:
+	YYCURSOR = YYMARKER;
+	if (yyaccept == 0) {
+		goto yy3;
+	} else {
+		goto yy57;
+	}
+yy48:
+	++YYCURSOR;
+	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
+	yych = *YYCURSOR;
+	switch (yych) {
+	case 0x00:
+	case '\n':
+	case '\r':	goto yy47;
+	default:	goto yy45;
+	}
+yy49:
+	++YYCURSOR;
+	{ s->val.str = new CString(); *(s->val.str) = ReadStr(s->tok + 1, cursor - s->tok -2); RET(STRVAL); }
 yy51:
 	yych = *++YYCURSOR;
 	switch (yych) {
@@ -602,7 +584,7 @@ yy51:
 	case 'd':
 	case 'e':
 	case 'f':	goto yy52;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy52:
 	yych = *++YYCURSOR;
@@ -629,7 +611,7 @@ yy52:
 	case 'd':
 	case 'e':
 	case 'f':	goto yy53;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy53:
 	yych = *++YYCURSOR;
@@ -656,7 +638,7 @@ yy53:
 	case 'd':
 	case 'e':
 	case 'f':	goto yy54;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy54:
 	yych = *++YYCURSOR;
@@ -683,9 +665,36 @@ yy54:
 	case 'd':
 	case 'e':
 	case 'f':	goto yy55;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy55:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case '0':
+	case '1':
+	case '2':
+	case '3':
+	case '4':
+	case '5':
+	case '6':
+	case '7':
+	case '8':
+	case '9':
+	case 'A':
+	case 'B':
+	case 'C':
+	case 'D':
+	case 'E':
+	case 'F':
+	case 'a':
+	case 'b':
+	case 'c':
+	case 'd':
+	case 'e':
+	case 'f':	goto yy56;
+	default:	goto yy47;
+	}
+yy56:
 	yyaccept = 1;
 	yych = *(YYMARKER = ++YYCURSOR);
 	switch (yych) {
@@ -710,12 +719,12 @@ yy55:
 	case 'c':
 	case 'd':
 	case 'e':
-	case 'f':	goto yy57;
-	default:	goto yy56;
+	case 'f':	goto yy58;
+	default:	goto yy57;
 	}
-yy56:
-	{ s->val.col = ReadRGB(s->tok + 1); RET(COLVAL); }
 yy57:
+	{ s->val.col = ReadRGB(s->tok + 1); RET(COLVAL); }
+yy58:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case '0':
@@ -739,40 +748,40 @@ yy57:
 	case 'c':
 	case 'd':
 	case 'e':
-	case 'f':	goto yy58;
-	default:	goto yy46;
+	case 'f':	goto yy59;
+	default:	goto yy47;
 	}
-yy58:
+yy59:
 	++YYCURSOR;
 	{ s->val.col = ReadRGBA(s->tok + 1); RET(COLVAL); }
-yy60:
-	++YYCURSOR;
-	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
-	yych = *YYCURSOR;
 yy61:
-	switch (yych) {
-	case '0':
-	case '1':
-	case '2':
-	case '3':
-	case '4':
-	case '5':
-	case '6':
-	case '7':
-	case '8':
-	case '9':	goto yy60;
-	default:	goto yy23;
-	}
+	++YYCURSOR;
+	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
+	yych = *YYCURSOR;
 yy62:
-	++YYCURSOR;
-	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
-	yych = *YYCURSOR;
+	switch (yych) {
+	case '0':
+	case '1':
+	case '2':
+	case '3':
+	case '4':
+	case '5':
+	case '6':
+	case '7':
+	case '8':
+	case '9':	goto yy61;
+	default:	goto yy24;
+	}
 yy63:
+	++YYCURSOR;
+	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
+	yych = *YYCURSOR;
+yy64:
 	switch (yych) {
 	case '\t':
-	case ' ':	goto yy62;
+	case ' ':	goto yy63;
 	case '\v':
-	case '\f':	goto yy42;
+	case '\f':	goto yy43;
 	case '0':
 	case '1':
 	case '2':
@@ -782,16 +791,16 @@ yy63:
 	case '6':
 	case '7':
 	case '8':
-	case '9':	goto yy60;
-	default:	goto yy21;
+	case '9':	goto yy61;
+	default:	goto yy22;
 	}
-yy64:
+yy65:
 	++YYCURSOR;
 	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
 	yych = *YYCURSOR;
 	switch (yych) {
 	case '\t':
-	case ' ':	goto yy64;
+	case ' ':	goto yy65;
 	case '0':
 	case '1':
 	case '2':
@@ -801,2061 +810,2142 @@ yy64:
 	case '6':
 	case '7':
 	case '8':
-	case '9':	goto yy60;
-	default:	goto yy46;
-	}
-yy66:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 's':	goto yy67;
-	default:	goto yy46;
+	case '9':	goto yy61;
+	default:	goto yy47;
 	}
 yy67:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy68;
-	default:	goto yy46;
+	case 's':	goto yy68;
+	default:	goto yy47;
 	}
 yy68:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'P':	goto yy69;
-	default:	goto yy46;
+	case 't':	goto yy69;
+	default:	goto yy47;
 	}
 yy69:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy70;
-	default:	goto yy46;
+	case 'P':	goto yy70;
+	default:	goto yy47;
 	}
 yy70:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy71;
-	default:	goto yy46;
+	case 'a':	goto yy71;
+	default:	goto yy47;
 	}
 yy71:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'l':	goto yy72;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy72:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy73;
-	default:	goto yy46;
+	case 'l':	goto yy73;
+	default:	goto yy47;
 	}
 yy73:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy74;
-	default:	goto yy46;
+	case 'e':	goto yy74;
+	default:	goto yy47;
 	}
 yy74:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'N':	goto yy75;
-	default:	goto yy46;
+	case 't':	goto yy75;
+	default:	goto yy47;
 	}
 yy75:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy76;
-	default:	goto yy46;
+	case 'N':	goto yy76;
+	default:	goto yy47;
 	}
 yy76:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'm':	goto yy77;
-	default:	goto yy46;
+	case 'a':	goto yy77;
+	default:	goto yy47;
 	}
 yy77:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy78;
-	default:	goto yy46;
+	case 'm':	goto yy78;
+	default:	goto yy47;
 	}
 yy78:
-	++YYCURSOR;
-	{ RETT(STRTYPE, TYPE_lastPalletName); }
-yy80:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 's':	goto yy81;
-	default:	goto yy46;
+	case 'e':	goto yy79;
+	default:	goto yy47;
 	}
+yy79:
+	++YYCURSOR;
+	{ RETT(STRTYPE, TYPE_lastPalletName); }
 yy81:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'p':	goto yy82;
-	default:	goto yy46;
+	case 's':	goto yy82;
+	default:	goto yy47;
 	}
 yy82:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy83;
-	default:	goto yy46;
+	case 'p':	goto yy83;
+	default:	goto yy47;
 	}
 yy83:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'c':	goto yy84;
-	default:	goto yy46;
+	case 'e':	goto yy84;
+	default:	goto yy47;
 	}
 yy84:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy85;
-	default:	goto yy46;
+	case 'c':	goto yy85;
+	default:	goto yy47;
 	}
 yy85:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'V':	goto yy86;
-	default:	goto yy46;
+	case 't':	goto yy86;
+	default:	goto yy47;
 	}
 yy86:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy87;
-	default:	goto yy46;
+	case 'V':	goto yy87;
+	default:	goto yy47;
 	}
 yy87:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy88;
-	default:	goto yy46;
+	case 'i':	goto yy88;
+	default:	goto yy47;
 	}
 yy88:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'w':	goto yy89;
-	default:	goto yy46;
+	case 'e':	goto yy89;
+	default:	goto yy47;
 	}
 yy89:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_InspectView); }
-yy91:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy92;
-	default:	goto yy46;
+	case 'w':	goto yy90;
+	default:	goto yy47;
 	}
+yy90:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_InspectView); }
 yy92:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy93;
-	default:	goto yy46;
+	case 'i':	goto yy93;
+	default:	goto yy47;
 	}
 yy93:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_Grid); }
-yy95:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy96;
-	default:	goto yy46;
+	case 'd':	goto yy94;
+	default:	goto yy47;
 	}
+yy94:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_Grid); }
 yy96:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy97;
-	default:	goto yy46;
+	case 'd':	goto yy97;
+	default:	goto yy47;
 	}
 yy97:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy98;
-	default:	goto yy46;
+	case 'o':	goto yy98;
+	default:	goto yy47;
 	}
 yy98:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'A':	goto yy99;
-	default:	goto yy46;
+	case 'M':	goto yy99;
+	default:	goto yy47;
 	}
 yy99:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy100;
-	default:	goto yy46;
+	case 'e':	goto yy100;
+	default:	goto yy47;
 	}
 yy100:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy101;
-	default:	goto yy46;
+	case 'm':	goto yy101;
+	default:	goto yy47;
 	}
 yy101:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy102;
-	default:	goto yy46;
+	case 'o':	goto yy102;
+	default:	goto yy47;
 	}
 yy102:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_QWordAddr); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy103;
+	default:	goto yy47;
+	}
+yy103:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'y':	goto yy104;
+	default:	goto yy47;
+	}
 yy104:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy111;
-	default:	goto yy46;
+	case 'L':	goto yy105;
+	default:	goto yy47;
 	}
 yy105:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'g':	goto yy106;
-	default:	goto yy46;
+	case 'i':	goto yy106;
+	default:	goto yy47;
 	}
 yy106:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'A':	goto yy107;
-	default:	goto yy46;
+	case 'm':	goto yy107;
+	default:	goto yy47;
 	}
 yy107:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy108;
-	default:	goto yy46;
+	case 'i':	goto yy108;
+	default:	goto yy47;
 	}
 yy108:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy109;
-	default:	goto yy46;
+	case 't':	goto yy109;
+	default:	goto yy47;
 	}
 yy109:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_TagAll); }
+	{ RETT(INTTYPE, TYPE_UndoMemoryLimit); }
 yy111:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'm':	goto yy112;
-	default:	goto yy46;
+	case 'o':	goto yy112;
+	default:	goto yy47;
 	}
 yy112:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy113;
-	default:	goto yy46;
+	case 'r':	goto yy113;
+	default:	goto yy47;
 	}
 yy113:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'M':	goto yy114;
-	default:	goto yy46;
+	case 'd':	goto yy114;
+	default:	goto yy47;
 	}
 yy114:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy115;
-	default:	goto yy46;
+	case 'A':	goto yy115;
+	default:	goto yy47;
 	}
 yy115:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'd':	goto yy116;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy116:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy117;
-	default:	goto yy46;
+	case 'd':	goto yy117;
+	default:	goto yy47;
 	}
 yy117:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_ThemeMode); }
-yy119:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy153;
-	default:	goto yy46;
+	case 'r':	goto yy118;
+	default:	goto yy47;
 	}
+yy118:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_QWordAddr); }
 yy120:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'm':	goto yy140;
-	default:	goto yy46;
+	case 'e':	goto yy127;
+	default:	goto yy47;
 	}
 yy121:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'x':	goto yy122;
-	default:	goto yy46;
+	case 'g':	goto yy122;
+	default:	goto yy47;
 	}
 yy122:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'M':	goto yy123;
-	case 'O':	goto yy124;
-	default:	goto yy46;
+	case 'A':	goto yy123;
+	default:	goto yy47;
 	}
 yy123:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy133;
-	default:	goto yy46;
+	case 'l':	goto yy124;
+	default:	goto yy47;
 	}
 yy124:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy125;
-	default:	goto yy46;
+	case 'l':	goto yy125;
+	default:	goto yy47;
 	}
 yy125:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'M':	goto yy126;
-	default:	goto yy46;
-	}
-yy126:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'e':	goto yy127;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_TagAll); }
 yy127:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'm':	goto yy128;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy128:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy129;
-	default:	goto yy46;
+	case 'e':	goto yy129;
+	default:	goto yy47;
 	}
 yy129:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy130;
-	default:	goto yy46;
+	case 'M':	goto yy130;
+	default:	goto yy47;
 	}
 yy130:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'y':	goto yy131;
-	default:	goto yy46;
+	case 'o':	goto yy131;
+	default:	goto yy47;
 	}
 yy131:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_MaxOnMemory); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'd':	goto yy132;
+	default:	goto yy47;
+	}
+yy132:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy133;
+	default:	goto yy47;
+	}
 yy133:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'p':	goto yy134;
-	default:	goto yy46;
-	}
-yy134:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'S':	goto yy135;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_ThemeMode); }
 yy135:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy136;
-	default:	goto yy46;
+	case 'n':	goto yy169;
+	default:	goto yy47;
 	}
 yy136:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'z':	goto yy137;
-	default:	goto yy46;
+	case 'm':	goto yy156;
+	default:	goto yy47;
 	}
 yy137:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy138;
-	default:	goto yy46;
+	case 'x':	goto yy138;
+	default:	goto yy47;
 	}
 yy138:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_MaxMapSize); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'M':	goto yy139;
+	case 'O':	goto yy140;
+	default:	goto yy47;
+	}
+yy139:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'a':	goto yy149;
+	default:	goto yy47;
+	}
 yy140:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'b':	goto yy141;
-	default:	goto yy46;
+	case 'n':	goto yy141;
+	default:	goto yy47;
 	}
 yy141:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy142;
-	default:	goto yy46;
+	case 'M':	goto yy142;
+	default:	goto yy47;
 	}
 yy142:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy143;
-	default:	goto yy46;
+	case 'e':	goto yy143;
+	default:	goto yy47;
 	}
 yy143:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'C':	goto yy144;
-	default:	goto yy46;
+	case 'm':	goto yy144;
+	default:	goto yy47;
 	}
 yy144:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'o':	goto yy145;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy145:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy146;
-	default:	goto yy46;
+	case 'r':	goto yy146;
+	default:	goto yy47;
 	}
 yy146:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'u':	goto yy147;
-	default:	goto yy46;
+	case 'y':	goto yy147;
+	default:	goto yy47;
 	}
 yy147:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'm':	goto yy148;
-	default:	goto yy46;
-	}
-yy148:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'n':	goto yy149;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_MaxOnMemory); }
 yy149:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 's':	goto yy150;
-	default:	goto yy46;
+	case 'p':	goto yy150;
+	default:	goto yy47;
 	}
 yy150:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case '2':	goto yy151;
-	default:	goto yy46;
+	case 'S':	goto yy151;
+	default:	goto yy47;
 	}
 yy151:
-	++YYCURSOR;
-	{ RETT(INTARRTYPE, TYPE_MemberColumns2); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'i':	goto yy152;
+	default:	goto yy47;
+	}
+yy152:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'z':	goto yy153;
+	default:	goto yy47;
+	}
 yy153:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy154;
-	default:	goto yy46;
+	case 'e':	goto yy154;
+	default:	goto yy47;
 	}
 yy154:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'T':	goto yy155;
-	default:	goto yy46;
-	}
-yy155:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'o':	goto yy156;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_MaxMapSize); }
 yy156:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy157;
-	default:	goto yy46;
+	case 'b':	goto yy157;
+	default:	goto yy47;
 	}
 yy157:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy158;
-	default:	goto yy46;
+	case 'e':	goto yy158;
+	default:	goto yy47;
 	}
 yy158:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'b':	goto yy159;
-	default:	goto yy46;
+	case 'r':	goto yy159;
+	default:	goto yy47;
 	}
 yy159:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy160;
-	default:	goto yy46;
+	case 'C':	goto yy160;
+	default:	goto yy47;
 	}
 yy160:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy161;
-	default:	goto yy46;
+	case 'o':	goto yy161;
+	default:	goto yy47;
 	}
 yy161:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_MiniToolbar); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'l':	goto yy162;
+	default:	goto yy47;
+	}
+yy162:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'u':	goto yy163;
+	default:	goto yy47;
+	}
 yy163:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy164;
-	default:	goto yy46;
+	case 'm':	goto yy164;
+	default:	goto yy47;
 	}
 yy164:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy165;
-	default:	goto yy46;
+	case 'n':	goto yy165;
+	default:	goto yy47;
 	}
 yy165:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'O':	goto yy166;
-	default:	goto yy46;
+	case 's':	goto yy166;
+	default:	goto yy47;
 	}
 yy166:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy167;
-	default:	goto yy46;
+	case '2':	goto yy167;
+	default:	goto yy47;
 	}
 yy167:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'l':	goto yy168;
-	default:	goto yy46;
-	}
-yy168:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'y':	goto yy169;
-	default:	goto yy46;
-	}
-yy169:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_ReadOnly); }
+	{ RETT(INTARRTYPE, TYPE_MemberColumns2); }
+yy169:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'i':	goto yy170;
+	default:	goto yy47;
+	}
+yy170:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'T':	goto yy171;
+	default:	goto yy47;
+	}
 yy171:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'm':	goto yy181;
-	default:	goto yy46;
+	case 'o':	goto yy172;
+	default:	goto yy47;
 	}
 yy172:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy173;
-	default:	goto yy46;
+	case 'o':	goto yy173;
+	default:	goto yy47;
 	}
 yy173:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy174;
-	default:	goto yy46;
+	case 'l':	goto yy174;
+	default:	goto yy47;
 	}
 yy174:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'c':	goto yy175;
-	default:	goto yy46;
+	case 'b':	goto yy175;
+	default:	goto yy47;
 	}
 yy175:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy176;
-	default:	goto yy46;
+	case 'a':	goto yy176;
+	default:	goto yy47;
 	}
 yy176:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'M':	goto yy177;
-	default:	goto yy46;
+	case 'r':	goto yy177;
+	default:	goto yy47;
 	}
 yy177:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'a':	goto yy178;
-	default:	goto yy46;
-	}
-yy178:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'x':	goto yy179;
-	default:	goto yy46;
-	}
-yy179:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_DetectMax); }
+	{ RETT(INTTYPE, TYPE_MiniToolbar); }
+yy179:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'a':	goto yy180;
+	default:	goto yy47;
+	}
+yy180:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'd':	goto yy181;
+	default:	goto yy47;
+	}
 yy181:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'p':	goto yy182;
-	default:	goto yy46;
+	case 'O':	goto yy182;
+	default:	goto yy47;
 	}
 yy182:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'H':	goto yy183;
-	case 'P':	goto yy184;
-	default:	goto yy46;
+	case 'n':	goto yy183;
+	default:	goto yy47;
 	}
 yy183:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy189;
-	default:	goto yy46;
+	case 'l':	goto yy184;
+	default:	goto yy47;
 	}
 yy184:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy185;
-	default:	goto yy46;
+	case 'y':	goto yy185;
+	default:	goto yy47;
 	}
 yy185:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'g':	goto yy186;
-	default:	goto yy46;
-	}
-yy186:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'e':	goto yy187;
-	default:	goto yy46;
-	}
-yy187:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_DumpPage); }
+	{ RETT(INTTYPE, TYPE_ReadOnly); }
+yy187:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'm':	goto yy197;
+	default:	goto yy47;
+	}
+yy188:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 't':	goto yy189;
+	default:	goto yy47;
+	}
 yy189:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy190;
-	default:	goto yy46;
+	case 'e':	goto yy190;
+	default:	goto yy47;
 	}
 yy190:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy191;
-	default:	goto yy46;
+	case 'c':	goto yy191;
+	default:	goto yy47;
 	}
 yy191:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy192;
-	default:	goto yy46;
+	case 't':	goto yy192;
+	default:	goto yy47;
 	}
 yy192:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy193;
-	default:	goto yy46;
+	case 'M':	goto yy193;
+	default:	goto yy47;
 	}
 yy193:
-	++YYCURSOR;
-	{ RETT(STRTYPE, TYPE_DumpHeader); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'a':	goto yy194;
+	default:	goto yy47;
+	}
+yy194:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'x':	goto yy195;
+	default:	goto yy47;
+	}
 yy195:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'n':	goto yy196;
-	case 's':	goto yy197;
-	default:	goto yy46;
-	}
-yy196:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'g':	goto yy209;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_DetectMax); }
 yy197:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy198;
-	default:	goto yy46;
+	case 'p':	goto yy198;
+	default:	goto yy47;
 	}
 yy198:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'S':	goto yy199;
-	default:	goto yy46;
+	case 'H':	goto yy199;
+	case 'P':	goto yy200;
+	default:	goto yy47;
 	}
 yy199:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'p':	goto yy200;
-	default:	goto yy46;
+	case 'e':	goto yy205;
+	default:	goto yy47;
 	}
 yy200:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy201;
-	default:	goto yy46;
+	case 'a':	goto yy201;
+	default:	goto yy47;
 	}
 yy201:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy202;
-	default:	goto yy46;
+	case 'g':	goto yy202;
+	default:	goto yy47;
 	}
 yy202:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy203;
-	default:	goto yy46;
+	case 'e':	goto yy203;
+	default:	goto yy47;
 	}
 yy203:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'V':	goto yy204;
-	default:	goto yy46;
-	}
-yy204:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'i':	goto yy205;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_DumpPage); }
 yy205:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy206;
-	default:	goto yy46;
+	case 'a':	goto yy206;
+	default:	goto yy47;
 	}
 yy206:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'w':	goto yy207;
-	default:	goto yy46;
+	case 'd':	goto yy207;
+	default:	goto yy47;
 	}
 yy207:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_LastSplitView); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy208;
+	default:	goto yy47;
+	}
+yy208:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy209;
+	default:	goto yy47;
+	}
 yy209:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'u':	goto yy210;
-	default:	goto yy46;
-	}
-yy210:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'a':	goto yy211;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(STRTYPE, TYPE_DumpHeader); }
 yy211:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'g':	goto yy212;
-	default:	goto yy46;
+	case 'n':	goto yy212;
+	case 's':	goto yy213;
+	default:	goto yy47;
 	}
 yy212:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy213;
-	default:	goto yy46;
+	case 'g':	goto yy225;
+	default:	goto yy47;
 	}
 yy213:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_Language); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 't':	goto yy214;
+	default:	goto yy47;
+	}
+yy214:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'S':	goto yy215;
+	default:	goto yy47;
+	}
 yy215:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy256;
-	default:	goto yy46;
+	case 'p':	goto yy216;
+	default:	goto yy47;
 	}
 yy216:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'b':	goto yy248;
-	default:	goto yy46;
+	case 'l':	goto yy217;
+	default:	goto yy47;
 	}
 yy217:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy239;
-	default:	goto yy46;
+	case 'i':	goto yy218;
+	default:	goto yy47;
 	}
 yy218:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy219;
-	default:	goto yy46;
+	case 't':	goto yy219;
+	default:	goto yy47;
 	}
 yy219:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy220;
-	default:	goto yy46;
+	case 'V':	goto yy220;
+	default:	goto yy47;
 	}
 yy220:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy221;
-	default:	goto yy46;
+	case 'i':	goto yy221;
+	default:	goto yy47;
 	}
 yy221:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'H':	goto yy224;
-	case 'S':	goto yy222;
-	case 'V':	goto yy223;
-	default:	goto yy46;
+	case 'e':	goto yy222;
+	default:	goto yy47;
 	}
 yy222:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy233;
-	default:	goto yy46;
+	case 'w':	goto yy223;
+	default:	goto yy47;
 	}
 yy223:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'P':	goto yy229;
-	default:	goto yy46;
-	}
-yy224:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'P':	goto yy225;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_LastSplitView); }
 yy225:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy226;
-	default:	goto yy46;
+	case 'u':	goto yy226;
+	default:	goto yy47;
 	}
 yy226:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 's':	goto yy227;
-	default:	goto yy46;
+	case 'a':	goto yy227;
+	default:	goto yy47;
 	}
 yy227:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_SplitHPos); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'g':	goto yy228;
+	default:	goto yy47;
+	}
+yy228:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy229;
+	default:	goto yy47;
+	}
 yy229:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'o':	goto yy230;
-	default:	goto yy46;
-	}
-yy230:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 's':	goto yy231;
-	default:	goto yy46;
-	}
-yy231:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_SplitVPos); }
+	{ RETT(INTTYPE, TYPE_Language); }
+yy231:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'n':	goto yy272;
+	default:	goto yy47;
+	}
+yy232:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'b':	goto yy264;
+	default:	goto yy47;
+	}
 yy233:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy234;
-	default:	goto yy46;
+	case 'r':	goto yy255;
+	default:	goto yy47;
 	}
 yy234:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'u':	goto yy235;
-	default:	goto yy46;
+	case 'l':	goto yy235;
+	default:	goto yy47;
 	}
 yy235:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'c':	goto yy236;
-	default:	goto yy46;
+	case 'i':	goto yy236;
+	default:	goto yy47;
 	}
 yy236:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 't':	goto yy237;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy237:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_SplitStruct); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'H':	goto yy240;
+	case 'S':	goto yy238;
+	case 'V':	goto yy239;
+	default:	goto yy47;
+	}
+yy238:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 't':	goto yy249;
+	default:	goto yy47;
+	}
 yy239:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'u':	goto yy240;
-	default:	goto yy46;
+	case 'P':	goto yy245;
+	default:	goto yy47;
 	}
 yy240:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'c':	goto yy241;
-	default:	goto yy46;
+	case 'P':	goto yy241;
+	default:	goto yy47;
 	}
 yy241:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy242;
-	default:	goto yy46;
+	case 'o':	goto yy242;
+	default:	goto yy47;
 	}
 yy242:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'V':	goto yy243;
-	default:	goto yy46;
+	case 's':	goto yy243;
+	default:	goto yy47;
 	}
 yy243:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'i':	goto yy244;
-	default:	goto yy46;
-	}
-yy244:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'e':	goto yy245;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_SplitHPos); }
 yy245:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'w':	goto yy246;
-	default:	goto yy46;
+	case 'o':	goto yy246;
+	default:	goto yy47;
 	}
 yy246:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_StructView); }
-yy248:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'C':	goto yy249;
-	default:	goto yy46;
+	case 's':	goto yy247;
+	default:	goto yy47;
 	}
+yy247:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_SplitVPos); }
 yy249:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'u':	goto yy250;
-	default:	goto yy46;
+	case 'r':	goto yy250;
+	default:	goto yy47;
 	}
 yy250:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy251;
-	default:	goto yy46;
+	case 'u':	goto yy251;
+	default:	goto yy47;
 	}
 yy251:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 's':	goto yy252;
-	default:	goto yy46;
+	case 'c':	goto yy252;
+	default:	goto yy47;
 	}
 yy252:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy253;
-	default:	goto yy46;
+	case 't':	goto yy253;
+	default:	goto yy47;
 	}
 yy253:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_SplitStruct); }
+yy255:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy254;
-	default:	goto yy46;
+	case 'u':	goto yy256;
+	default:	goto yy47;
 	}
-yy254:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_SubCursor); }
 yy256:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'c':	goto yy257;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy257:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'S':	goto yy258;
-	default:	goto yy46;
+	case 't':	goto yy258;
+	default:	goto yy47;
 	}
 yy258:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'c':	goto yy259;
-	default:	goto yy46;
+	case 'V':	goto yy259;
+	default:	goto yy47;
 	}
 yy259:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy260;
-	default:	goto yy46;
+	case 'i':	goto yy260;
+	default:	goto yy47;
 	}
 yy260:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy261;
-	default:	goto yy46;
+	case 'e':	goto yy261;
+	default:	goto yy47;
 	}
 yy261:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy262;
-	default:	goto yy46;
+	case 'w':	goto yy262;
+	default:	goto yy47;
 	}
 yy262:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_StructView); }
+yy264:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy263;
-	default:	goto yy46;
+	case 'C':	goto yy265;
+	default:	goto yy47;
 	}
-yy263:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_SyncScroll); }
 yy265:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy284;
-	default:	goto yy46;
+	case 'u':	goto yy266;
+	default:	goto yy47;
 	}
 yy266:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy267;
-	default:	goto yy46;
+	case 'r':	goto yy267;
+	default:	goto yy47;
 	}
 yy267:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy268;
-	default:	goto yy46;
+	case 's':	goto yy268;
+	default:	goto yy47;
 	}
 yy268:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'N':	goto yy269;
-	case 'S':	goto yy270;
-	default:	goto yy46;
+	case 'o':	goto yy269;
+	default:	goto yy47;
 	}
 yy269:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy280;
-	default:	goto yy46;
+	case 'r':	goto yy270;
+	default:	goto yy47;
 	}
 yy270:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'i':	goto yy271;
-	case 't':	goto yy272;
-	default:	goto yy46;
-	}
-yy271:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'z':	goto yy277;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_SubCursor); }
 yy272:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'y':	goto yy273;
-	default:	goto yy46;
+	case 'c':	goto yy273;
+	default:	goto yy47;
 	}
 yy273:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy274;
-	default:	goto yy46;
+	case 'S':	goto yy274;
+	default:	goto yy47;
 	}
 yy274:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy275;
-	default:	goto yy46;
+	case 'c':	goto yy275;
+	default:	goto yy47;
 	}
 yy275:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_FontStyle); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy276;
+	default:	goto yy47;
+	}
+yy276:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'o':	goto yy277;
+	default:	goto yy47;
+	}
 yy277:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy278;
-	default:	goto yy46;
+	case 'l':	goto yy278;
+	default:	goto yy47;
 	}
 yy278:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_FontSize); }
-yy280:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'm':	goto yy281;
-	default:	goto yy46;
+	case 'l':	goto yy279;
+	default:	goto yy47;
 	}
+yy279:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_SyncScroll); }
 yy281:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy282;
-	default:	goto yy46;
+	case 'a':	goto yy300;
+	default:	goto yy47;
 	}
 yy282:
-	++YYCURSOR;
-	{ RETT(STRTYPE, TYPE_FontName); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'n':	goto yy283;
+	default:	goto yy47;
+	}
+yy283:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 't':	goto yy284;
+	default:	goto yy47;
+	}
 yy284:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'm':	goto yy285;
-	default:	goto yy46;
+	case 'N':	goto yy285;
+	case 'S':	goto yy286;
+	default:	goto yy47;
 	}
 yy285:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy286;
-	default:	goto yy46;
+	case 'a':	goto yy296;
+	default:	goto yy47;
 	}
 yy286:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'H':	goto yy288;
-	case 'L':	goto yy290;
-	case 'T':	goto yy289;
-	case 'W':	goto yy287;
-	default:	goto yy46;
+	case 'i':	goto yy287;
+	case 't':	goto yy288;
+	default:	goto yy47;
 	}
 yy287:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy306;
-	default:	goto yy46;
+	case 'z':	goto yy293;
+	default:	goto yy47;
 	}
 yy288:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy298;
-	default:	goto yy46;
+	case 'y':	goto yy289;
+	default:	goto yy47;
 	}
 yy289:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy295;
-	default:	goto yy46;
+	case 'l':	goto yy290;
+	default:	goto yy47;
 	}
 yy290:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'e':	goto yy291;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy291:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'f':	goto yy292;
-	default:	goto yy46;
-	}
-yy292:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 't':	goto yy293;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_FontStyle); }
 yy293:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_FrameLeft); }
-yy295:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'p':	goto yy296;
-	default:	goto yy46;
+	case 'e':	goto yy294;
+	default:	goto yy47;
 	}
+yy294:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_FontSize); }
 yy296:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_FrameTop); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'm':	goto yy297;
+	default:	goto yy47;
+	}
+yy297:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy298;
+	default:	goto yy47;
+	}
 yy298:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'i':	goto yy299;
-	default:	goto yy46;
-	}
-yy299:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'g':	goto yy300;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(STRTYPE, TYPE_FontName); }
 yy300:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'h':	goto yy301;
-	default:	goto yy46;
+	case 'm':	goto yy301;
+	default:	goto yy47;
 	}
 yy301:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy302;
-	default:	goto yy46;
+	case 'e':	goto yy302;
+	default:	goto yy47;
 	}
 yy302:
-	++YYCURSOR;
-	switch ((yych = *YYCURSOR)) {
-	case '2':	goto yy304;
-	default:	goto yy303;
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'H':	goto yy304;
+	case 'L':	goto yy306;
+	case 'T':	goto yy305;
+	case 'W':	goto yy303;
+	default:	goto yy47;
 	}
 yy303:
-	{ RETT(INTTYPE, TYPE_FrameHeight); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'i':	goto yy322;
+	default:	goto yy47;
+	}
 yy304:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_FrameHeight2); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy314;
+	default:	goto yy47;
+	}
+yy305:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'o':	goto yy311;
+	default:	goto yy47;
+	}
 yy306:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy307;
-	default:	goto yy46;
+	case 'e':	goto yy307;
+	default:	goto yy47;
 	}
 yy307:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy308;
-	default:	goto yy46;
+	case 'f':	goto yy308;
+	default:	goto yy47;
 	}
 yy308:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'h':	goto yy309;
-	default:	goto yy46;
+	case 't':	goto yy309;
+	default:	goto yy47;
 	}
 yy309:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case '2':	goto yy310;
-	default:	goto yy46;
-	}
-yy310:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_FrameWidth2); }
+	{ RETT(INTTYPE, TYPE_FrameLeft); }
+yy311:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'p':	goto yy312;
+	default:	goto yy47;
+	}
 yy312:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'p':	goto yy330;
-	default:	goto yy46;
-	}
-yy313:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'r':	goto yy323;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_FrameTop); }
 yy314:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy315;
-	default:	goto yy46;
+	case 'i':	goto yy315;
+	default:	goto yy47;
 	}
 yy315:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy316;
-	default:	goto yy46;
+	case 'g':	goto yy316;
+	default:	goto yy47;
 	}
 yy316:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'O':	goto yy317;
-	default:	goto yy46;
+	case 'h':	goto yy317;
+	default:	goto yy47;
 	}
 yy317:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy318;
-	default:	goto yy46;
+	case 't':	goto yy318;
+	default:	goto yy47;
 	}
 yy318:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'd':	goto yy319;
-	default:	goto yy46;
+	++YYCURSOR;
+	switch ((yych = *YYCURSOR)) {
+	case '2':	goto yy320;
+	default:	goto yy319;
 	}
 yy319:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'e':	goto yy320;
-	default:	goto yy46;
-	}
+	{ RETT(INTTYPE, TYPE_FrameHeight); }
 yy320:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_FrameHeight2); }
+yy322:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy321;
-	default:	goto yy46;
+	case 'd':	goto yy323;
+	default:	goto yy47;
 	}
-yy321:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_ByteOrder); }
 yy323:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'S':	goto yy324;
-	default:	goto yy46;
+	case 't':	goto yy324;
+	default:	goto yy47;
 	}
 yy324:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy325;
-	default:	goto yy46;
+	case 'h':	goto yy325;
+	default:	goto yy47;
 	}
 yy325:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy326;
-	default:	goto yy46;
+	case '2':	goto yy326;
+	default:	goto yy47;
 	}
 yy326:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 't':	goto yy327;
-	default:	goto yy46;
-	}
-yy327:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'e':	goto yy328;
-	default:	goto yy46;
-	}
-yy328:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_BarState); }
+	{ RETT(INTTYPE, TYPE_FrameWidth2); }
+yy328:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'p':	goto yy346;
+	default:	goto yy47;
+	}
+yy329:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy339;
+	default:	goto yy47;
+	}
 yy330:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'A':	goto yy331;
-	case 'C':	goto yy332;
-	case 'P':	goto yy333;
-	case 'W':	goto yy335;
-	case 'Z':	goto yy334;
-	default:	goto yy46;
+	case 't':	goto yy331;
+	default:	goto yy47;
 	}
 yy331:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy361;
-	default:	goto yy46;
+	case 'e':	goto yy332;
+	default:	goto yy47;
 	}
 yy332:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy351;
-	default:	goto yy46;
+	case 'O':	goto yy333;
+	default:	goto yy47;
 	}
 yy333:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy345;
-	default:	goto yy46;
+	case 'r':	goto yy334;
+	default:	goto yy47;
 	}
 yy334:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy341;
-	default:	goto yy46;
+	case 'd':	goto yy335;
+	default:	goto yy47;
 	}
 yy335:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy336;
-	default:	goto yy46;
+	case 'e':	goto yy336;
+	default:	goto yy47;
 	}
 yy336:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy337;
-	default:	goto yy46;
+	case 'r':	goto yy337;
+	default:	goto yy47;
 	}
 yy337:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 't':	goto yy338;
-	default:	goto yy46;
-	}
-yy338:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'h':	goto yy339;
-	default:	goto yy46;
-	}
-yy339:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_BmpWidth); }
+	{ RETT(INTTYPE, TYPE_ByteOrder); }
+yy339:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'S':	goto yy340;
+	default:	goto yy47;
+	}
+yy340:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 't':	goto yy341;
+	default:	goto yy47;
+	}
 yy341:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy342;
-	default:	goto yy46;
+	case 'a':	goto yy342;
+	default:	goto yy47;
 	}
 yy342:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'm':	goto yy343;
-	default:	goto yy46;
+	case 't':	goto yy343;
+	default:	goto yy47;
 	}
 yy343:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_BmpZoom); }
-yy345:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy346;
-	default:	goto yy46;
+	case 'e':	goto yy344;
+	default:	goto yy47;
 	}
+yy344:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_BarState); }
 yy346:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy347;
-	default:	goto yy46;
+	case 'A':	goto yy347;
+	case 'C':	goto yy348;
+	case 'P':	goto yy349;
+	case 'W':	goto yy351;
+	case 'Z':	goto yy350;
+	default:	goto yy47;
 	}
 yy347:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy348;
-	default:	goto yy46;
+	case 'd':	goto yy377;
+	default:	goto yy47;
 	}
 yy348:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy349;
-	default:	goto yy46;
+	case 'o':	goto yy367;
+	default:	goto yy47;
 	}
 yy349:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_BmpPallet); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'a':	goto yy361;
+	default:	goto yy47;
+	}
+yy350:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'o':	goto yy357;
+	default:	goto yy47;
+	}
 yy351:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy352;
-	default:	goto yy46;
+	case 'i':	goto yy352;
+	default:	goto yy47;
 	}
 yy352:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy353;
-	default:	goto yy46;
+	case 'd':	goto yy353;
+	default:	goto yy47;
 	}
 yy353:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy354;
-	default:	goto yy46;
+	case 't':	goto yy354;
+	default:	goto yy47;
 	}
 yy354:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'W':	goto yy355;
-	default:	goto yy46;
+	case 'h':	goto yy355;
+	default:	goto yy47;
 	}
 yy355:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'i':	goto yy356;
-	default:	goto yy46;
-	}
-yy356:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'd':	goto yy357;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_BmpWidth); }
 yy357:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy358;
-	default:	goto yy46;
+	case 'o':	goto yy358;
+	default:	goto yy47;
 	}
 yy358:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'h':	goto yy359;
-	default:	goto yy46;
+	case 'm':	goto yy359;
+	default:	goto yy47;
 	}
 yy359:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_BmpColorWidth); }
+	{ RETT(INTTYPE, TYPE_BmpZoom); }
 yy361:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy362;
-	default:	goto yy46;
+	case 'l':	goto yy362;
+	default:	goto yy47;
 	}
 yy362:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy363;
-	default:	goto yy46;
+	case 'l':	goto yy363;
+	default:	goto yy47;
 	}
 yy363:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'e':	goto yy364;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy364:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 's':	goto yy365;
-	default:	goto yy46;
+	case 't':	goto yy365;
+	default:	goto yy47;
 	}
 yy365:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 's':	goto yy366;
-	default:	goto yy46;
-	}
-yy366:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'T':	goto yy367;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_BmpPallet); }
 yy367:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy368;
-	default:	goto yy46;
+	case 'l':	goto yy368;
+	default:	goto yy47;
 	}
 yy368:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'o':	goto yy369;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy369:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy370;
-	default:	goto yy46;
+	case 'r':	goto yy370;
+	default:	goto yy47;
 	}
 yy370:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy371;
-	default:	goto yy46;
+	case 'W':	goto yy371;
+	default:	goto yy47;
 	}
 yy371:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'i':	goto yy372;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy372:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'p':	goto yy373;
-	default:	goto yy46;
+	case 'd':	goto yy373;
+	default:	goto yy47;
 	}
 yy373:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_BmpAddressTooltip); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 't':	goto yy374;
+	default:	goto yy47;
+	}
+yy374:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'h':	goto yy375;
+	default:	goto yy47;
+	}
 yy375:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'a':	goto yy386;
-	default:	goto yy46;
-	}
-yy376:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 't':	goto yy377;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_BmpColorWidth); }
 yy377:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy378;
-	default:	goto yy46;
+	case 'd':	goto yy378;
+	default:	goto yy47;
 	}
 yy378:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'D':	goto yy379;
-	default:	goto yy46;
+	case 'r':	goto yy379;
+	default:	goto yy47;
 	}
 yy379:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'e':	goto yy380;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy380:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy381;
-	default:	goto yy46;
+	case 's':	goto yy381;
+	default:	goto yy47;
 	}
 yy381:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy382;
-	default:	goto yy46;
+	case 's':	goto yy382;
+	default:	goto yy47;
 	}
 yy382:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'c':	goto yy383;
-	default:	goto yy46;
+	case 'T':	goto yy383;
+	default:	goto yy47;
 	}
 yy383:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy384;
-	default:	goto yy46;
+	case 'o':	goto yy384;
+	default:	goto yy47;
 	}
 yy384:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_AutoDetect); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'o':	goto yy385;
+	default:	goto yy47;
+	}
+yy385:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'l':	goto yy386;
+	default:	goto yy47;
+	}
 yy386:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy387;
-	default:	goto yy46;
+	case 't':	goto yy387;
+	default:	goto yy47;
 	}
 yy387:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'y':	goto yy388;
-	default:	goto yy46;
+	case 'i':	goto yy388;
+	default:	goto yy47;
 	}
 yy388:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'z':	goto yy389;
-	default:	goto yy46;
+	case 'p':	goto yy389;
+	default:	goto yy47;
 	}
 yy389:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'e':	goto yy390;
-	default:	goto yy46;
-	}
-yy390:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'r':	goto yy391;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_BmpAddressTooltip); }
 yy391:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'V':	goto yy392;
-	default:	goto yy46;
+	case 'a':	goto yy402;
+	default:	goto yy47;
 	}
 yy392:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy393;
-	default:	goto yy46;
+	case 't':	goto yy393;
+	default:	goto yy47;
 	}
 yy393:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy394;
-	default:	goto yy46;
+	case 'o':	goto yy394;
+	default:	goto yy47;
 	}
 yy394:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'w':	goto yy395;
-	default:	goto yy46;
+	case 'D':	goto yy395;
+	default:	goto yy47;
 	}
 yy395:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_AnalyzerView); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy396;
+	default:	goto yy47;
+	}
+yy396:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 't':	goto yy397;
+	default:	goto yy47;
+	}
 yy397:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy428;
-	default:	goto yy46;
+	case 'e':	goto yy398;
+	default:	goto yy47;
 	}
 yy398:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy414;
-	case 'm':	goto yy413;
-	default:	goto yy46;
+	case 'c':	goto yy399;
+	default:	goto yy47;
 	}
 yy399:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy407;
-	default:	goto yy46;
+	case 't':	goto yy400;
+	default:	goto yy47;
 	}
 yy400:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'a':	goto yy401;
-	default:	goto yy46;
-	}
-yy401:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'r':	goto yy402;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_AutoDetect); }
 yy402:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'S':	goto yy403;
-	default:	goto yy46;
+	case 'l':	goto yy403;
+	default:	goto yy47;
 	}
 yy403:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy404;
-	default:	goto yy46;
+	case 'y':	goto yy404;
+	default:	goto yy47;
 	}
 yy404:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy405;
-	default:	goto yy46;
+	case 'z':	goto yy405;
+	default:	goto yy47;
 	}
 yy405:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_CharSet); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy406;
+	default:	goto yy47;
+	}
+yy406:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy407;
+	default:	goto yy47;
+	}
 yy407:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'S':	goto yy408;
-	default:	goto yy46;
+	case 'V':	goto yy408;
+	default:	goto yy47;
 	}
 yy408:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'h':	goto yy409;
-	default:	goto yy46;
+	case 'i':	goto yy409;
+	default:	goto yy47;
 	}
 yy409:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy410;
-	default:	goto yy46;
+	case 'e':	goto yy410;
+	default:	goto yy47;
 	}
 yy410:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'w':	goto yy411;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy411:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_CmdShow); }
+	{ RETT(INTTYPE, TYPE_AnalyzerView); }
 yy413:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'b':	goto yy419;
-	default:	goto yy46;
+	case 'e':	goto yy444;
+	default:	goto yy47;
 	}
 yy414:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy415;
-	default:	goto yy46;
+	case 'l':	goto yy430;
+	case 'm':	goto yy429;
+	default:	goto yy47;
 	}
 yy415:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy416;
-	default:	goto yy46;
+	case 'd':	goto yy423;
+	default:	goto yy47;
 	}
 yy416:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 's':	goto yy417;
-	default:	goto yy46;
+	case 'a':	goto yy417;
+	default:	goto yy47;
 	}
 yy417:
-	++YYCURSOR;
-	{ RETT(COLORARRTYPE, TYPE_Colors); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy418;
+	default:	goto yy47;
+	}
+yy418:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'S':	goto yy419;
+	default:	goto yy47;
+	}
 yy419:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy420;
-	default:	goto yy46;
+	case 'e':	goto yy420;
+	default:	goto yy47;
 	}
 yy420:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'H':	goto yy421;
-	default:	goto yy46;
+	case 't':	goto yy421;
+	default:	goto yy47;
 	}
 yy421:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'e':	goto yy422;
-	default:	goto yy46;
-	}
-yy422:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'i':	goto yy423;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_CharSet); }
 yy423:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'g':	goto yy424;
-	default:	goto yy46;
+	case 'S':	goto yy424;
+	default:	goto yy47;
 	}
 yy424:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'h':	goto yy425;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy425:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy426;
-	default:	goto yy46;
+	case 'o':	goto yy426;
+	default:	goto yy47;
 	}
 yy426:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_ComboHeight); }
-yy428:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy429;
-	default:	goto yy46;
+	case 'w':	goto yy427;
+	default:	goto yy47;
 	}
+yy427:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_CmdShow); }
 yy429:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy430;
-	default:	goto yy46;
+	case 'b':	goto yy435;
+	default:	goto yy47;
 	}
 yy430:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'U':	goto yy431;
-	default:	goto yy46;
+	case 'o':	goto yy431;
+	default:	goto yy47;
 	}
 yy431:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy432;
-	default:	goto yy46;
+	case 'r':	goto yy432;
+	default:	goto yy47;
 	}
 yy432:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy433;
-	default:	goto yy46;
+	case 's':	goto yy433;
+	default:	goto yy47;
 	}
 yy433:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'o':	goto yy434;
-	default:	goto yy46;
-	}
-yy434:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'R':	goto yy435;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(COLORARRTYPE, TYPE_Colors); }
 yy435:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy436;
-	default:	goto yy46;
+	case 'o':	goto yy436;
+	default:	goto yy47;
 	}
 yy436:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'd':	goto yy437;
-	default:	goto yy46;
+	case 'H':	goto yy437;
+	default:	goto yy47;
 	}
 yy437:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy438;
-	default:	goto yy46;
+	case 'e':	goto yy438;
+	default:	goto yy47;
 	}
 yy438:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'W':	goto yy439;
-	default:	goto yy46;
+	case 'i':	goto yy439;
+	default:	goto yy47;
 	}
 yy439:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'h':	goto yy440;
-	default:	goto yy46;
+	case 'g':	goto yy440;
+	default:	goto yy47;
 	}
 yy440:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy441;
-	default:	goto yy46;
+	case 'h':	goto yy441;
+	default:	goto yy47;
 	}
 yy441:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy442;
-	default:	goto yy46;
+	case 't':	goto yy442;
+	default:	goto yy47;
 	}
 yy442:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'S':	goto yy443;
-	default:	goto yy46;
-	}
-yy443:
-	yych = *++YYCURSOR;
-	switch (yych) {
-	case 'a':	goto yy444;
-	default:	goto yy46;
-	}
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_ComboHeight); }
 yy444:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'v':	goto yy445;
-	default:	goto yy46;
+	case 'a':	goto yy445;
+	default:	goto yy47;
 	}
 yy445:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy446;
-	default:	goto yy46;
+	case 'r':	goto yy446;
+	default:	goto yy47;
 	}
 yy446:
-	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_ClearUndoRedoWhenSave); }
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'U':	goto yy447;
+	default:	goto yy47;
+	}
+yy447:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'n':	goto yy448;
+	default:	goto yy47;
+	}
 yy448:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'g':	goto yy464;
-	default:	goto yy46;
+	case 'd':	goto yy449;
+	default:	goto yy47;
 	}
 yy449:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy450;
-	default:	goto yy46;
+	case 'o':	goto yy450;
+	default:	goto yy47;
 	}
 yy450:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 't':	goto yy451;
-	default:	goto yy46;
+	case 'R':	goto yy451;
+	default:	goto yy47;
 	}
 yy451:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy452;
-	default:	goto yy46;
+	case 'e':	goto yy452;
+	default:	goto yy47;
 	}
 yy452:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'b':	goto yy453;
-	default:	goto yy46;
+	case 'd':	goto yy453;
+	default:	goto yy47;
 	}
 yy453:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'l':	goto yy454;
-	default:	goto yy46;
+	case 'o':	goto yy454;
+	default:	goto yy47;
 	}
 yy454:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy455;
-	default:	goto yy46;
+	case 'W':	goto yy455;
+	default:	goto yy47;
 	}
 yy455:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'V':	goto yy456;
-	default:	goto yy46;
+	case 'h':	goto yy456;
+	default:	goto yy47;
 	}
 yy456:
 	yych = *++YYCURSOR;
 	switch (yych) {
 	case 'e':	goto yy457;
-	default:	goto yy46;
+	default:	goto yy47;
 	}
 yy457:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy458;
-	default:	goto yy46;
+	case 'n':	goto yy458;
+	default:	goto yy47;
 	}
 yy458:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 's':	goto yy459;
-	default:	goto yy46;
+	case 'S':	goto yy459;
+	default:	goto yy47;
 	}
 yy459:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy460;
-	default:	goto yy46;
+	case 'a':	goto yy460;
+	default:	goto yy47;
 	}
 yy460:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'o':	goto yy461;
-	default:	goto yy46;
+	case 'v':	goto yy461;
+	default:	goto yy47;
 	}
 yy461:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy462;
-	default:	goto yy46;
+	case 'e':	goto yy462;
+	default:	goto yy47;
 	}
 yy462:
 	++YYCURSOR;
-	{ RETT(INTTYPE, TYPE_PortableVersion); }
+	{ RETT(INTTYPE, TYPE_ClearUndoRedoWhenSave); }
 yy464:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'e':	goto yy465;
-	default:	goto yy46;
+	case 'g':	goto yy480;
+	default:	goto yy47;
 	}
 yy465:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'M':	goto yy466;
-	default:	goto yy46;
+	case 'r':	goto yy466;
+	default:	goto yy47;
 	}
 yy466:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'a':	goto yy467;
-	default:	goto yy46;
+	case 't':	goto yy467;
+	default:	goto yy47;
 	}
 yy467:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'r':	goto yy468;
-	default:	goto yy46;
+	case 'a':	goto yy468;
+	default:	goto yy47;
 	}
 yy468:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'g':	goto yy469;
-	default:	goto yy46;
+	case 'b':	goto yy469;
+	default:	goto yy47;
 	}
 yy469:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'i':	goto yy470;
-	default:	goto yy46;
+	case 'l':	goto yy470;
+	default:	goto yy47;
 	}
 yy470:
 	yych = *++YYCURSOR;
 	switch (yych) {
-	case 'n':	goto yy471;
-	default:	goto yy46;
+	case 'e':	goto yy471;
+	default:	goto yy47;
 	}
 yy471:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'V':	goto yy472;
+	default:	goto yy47;
+	}
+yy472:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy473;
+	default:	goto yy47;
+	}
+yy473:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy474;
+	default:	goto yy47;
+	}
+yy474:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 's':	goto yy475;
+	default:	goto yy47;
+	}
+yy475:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'i':	goto yy476;
+	default:	goto yy47;
+	}
+yy476:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'o':	goto yy477;
+	default:	goto yy47;
+	}
+yy477:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'n':	goto yy478;
+	default:	goto yy47;
+	}
+yy478:
+	++YYCURSOR;
+	{ RETT(INTTYPE, TYPE_PortableVersion); }
+yy480:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'e':	goto yy481;
+	default:	goto yy47;
+	}
+yy481:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'M':	goto yy482;
+	default:	goto yy47;
+	}
+yy482:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'a':	goto yy483;
+	default:	goto yy47;
+	}
+yy483:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'r':	goto yy484;
+	default:	goto yy47;
+	}
+yy484:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'g':	goto yy485;
+	default:	goto yy47;
+	}
+yy485:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'i':	goto yy486;
+	default:	goto yy47;
+	}
+yy486:
+	yych = *++YYCURSOR;
+	switch (yych) {
+	case 'n':	goto yy487;
+	default:	goto yy47;
+	}
+yy487:
 	++YYCURSOR;
 	{ RETT(RECTTYPE, TYPE_PageMargin); }
-yy473:
+yy489:
 	++YYCURSOR;
 	{ goto comment2; }
-yy475:
+yy491:
 	++YYCURSOR;
 	{ goto comment; }
 }
@@ -2868,25 +2958,25 @@ comment:
 	if ((YYLIMIT - YYCURSOR) < 2) if(!fill(2)) { return 0; }
 	yych = *YYCURSOR;
 	switch (yych) {
-	case '\n':	goto yy481;
-	case '*':	goto yy479;
-	default:	goto yy483;
+	case '\n':	goto yy497;
+	case '*':	goto yy495;
+	default:	goto yy499;
 	}
-yy479:
+yy495:
 	++YYCURSOR;
 	switch ((yych = *YYCURSOR)) {
-	case '/':	goto yy484;
-	default:	goto yy480;
+	case '/':	goto yy500;
+	default:	goto yy496;
 	}
-yy480:
+yy496:
 	{ if(cursor == s->eof)RET(0); goto comment; }
-yy481:
+yy497:
 	++YYCURSOR;
 	{ if(cursor == s->eof) RET(0); s->tok = s->pos = cursor; s->line++; goto comment; }
-yy483:
+yy499:
 	yych = *++YYCURSOR;
-	goto yy480;
-yy484:
+	goto yy496;
+yy500:
 	++YYCURSOR;
 	{ if(cursor == s->eof || cursor+1 == s->eof)RET(0); goto std; }
 }
@@ -2898,13 +2988,13 @@ comment2:
 	if (YYLIMIT <= YYCURSOR) if(!fill(1)) { return 0; }
 	yych = *YYCURSOR;
 	switch (yych) {
-	case '\n':	goto yy488;
-	default:	goto yy490;
+	case '\n':	goto yy504;
+	default:	goto yy506;
 	}
-yy488:
+yy504:
 	++YYCURSOR;
 	{ if(cursor == s->eof) RET(0); s->tok = s->pos = cursor; s->line++; goto std; }
-yy490:
+yy506:
 	++YYCURSOR;
 	{ if(cursor == s->eof)RET(0); goto comment2; }
 }

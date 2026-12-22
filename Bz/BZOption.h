@@ -137,6 +137,7 @@ public:
     nDumpPage = GetProfileInt(key, _T("DumpPage"), 0);
     bQWordAddr = GetProfileInt(key, _T("QWordAddr"), FALSE);
     bClearUndoRedoWhenSave = GetProfileInt(key, _T("ClearUndoRedoWhenSave"), TRUE);
+    nUndoMemoryLimit = GetProfileInt(key, _T("UndoMemoryLimit"), SFC_HISTORY_LIMIT_MB);
 
     bSyncScroll = GetProfileInt(key, _T("SyncScroll"), true);
     iGrid = GetProfileInt(key, _T("Grid"), 0);
@@ -195,6 +196,7 @@ public:
     nDumpPage = 0;
     bQWordAddr = FALSE;
     bClearUndoRedoWhenSave = TRUE;
+    nUndoMemoryLimit = SFC_HISTORY_LIMIT_MB;
 
     bSyncScroll = true;
     iGrid = 0;
@@ -383,6 +385,7 @@ public:
     WriteFileInt(file, "DumpPage", nDumpPage);
     WriteFileInt(file, "QWordAddr", bQWordAddr);
     WriteFileInt(file, "ClearUndoRedoWhenSave", bClearUndoRedoWhenSave);
+    WriteFileInt(file, "UndoMemoryLimit", nUndoMemoryLimit);
 
     WriteFileInt(file, "SyncScroll", bSyncScroll);
     WriteFileInt(file, "Grid", iGrid);
@@ -462,6 +465,7 @@ public:
     WriteProfileInt(key, _T("DumpPage"), nDumpPage);
     WriteProfileInt(key, _T("QWordAddr"), bQWordAddr);
     WriteProfileInt(key, _T("ClearUndoRedoWhenSave"), bClearUndoRedoWhenSave);
+    WriteProfileInt(key, _T("UndoMemoryLimit"), nUndoMemoryLimit);
 
     WriteProfileInt(key, _T("SyncScroll"), bSyncScroll);
     WriteProfileInt(key, _T("Grid"), iGrid);
@@ -517,6 +521,8 @@ public:
 	int nDumpPage;
 	BOOL  bQWordAddr;
   BOOL  bClearUndoRedoWhenSave;
+  UINT64 GetUndoMemoryLimit() const { return nUndoMemoryLimit > 0 ? (UINT64)nUndoMemoryLimit << 20 : 0; }
+  int   nUndoMemoryLimit; // MB, 0: unlimited
 
 	BOOL  bSyncScroll;
 	int  iGrid;

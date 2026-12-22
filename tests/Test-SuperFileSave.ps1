@@ -22,7 +22,7 @@ foreach ($platform in $Platforms) {
     # The cases mostly wait for disk flushes, so use the temporary directory,
     # which is usually on a faster drive than the build output.
     $workRoot = Join-Path ([IO.Path]::GetTempPath()) "bz-save-tests-$([guid]::NewGuid())"
-    $runs = foreach ($case in 'grow', 'grow-undo', 'truncate', 'truncate-undo', 'saveas-fail', 'saveas-locked', 'saveas-keep', 'journal-crash', 'journal-fail', 'journal-fail-undo', 'journal-blocked', 'length-crash', 'replace-fail', 'replace-fail-undo', 'replace-keep', 'cancel', 'cancel-undo', 'untitled', 'random-0', 'random-1', 'random-2', 'random-3') {
+    $runs = foreach ($case in 'grow', 'grow-undo', 'truncate', 'truncate-undo', 'saveas-fail', 'saveas-locked', 'saveas-keep', 'journal-crash', 'journal-fail', 'journal-fail-undo', 'journal-blocked', 'length-crash', 'replace-fail', 'replace-fail-undo', 'replace-keep', 'cancel', 'cancel-undo', 'history', 'untitled', 'random-0', 'random-1', 'random-2', 'random-3') {
         $work = Join-Path $workRoot $case
         New-Item -ItemType Directory -Force $work | Out-Null
         $log = Join-Path $out "$case.log"
