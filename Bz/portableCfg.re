@@ -30,7 +30,7 @@ typedef struct Scanner
     PassData val;
 } Scanner;
 
-enum {TYPE_CharSet=0, TYPE_AutoDetect, TYPE_ByteOrder, TYPE_FontName, TYPE_FontStyle, TYPE_FontSize, TYPE_FrameLeft, TYPE_FrameTop, TYPE_CmdShow, TYPE_FrameHeight, TYPE_FrameHeight2, TYPE_FrameWidth2, TYPE_SplitHPos, TYPE_SplitVPos, TYPE_SplitStruct, TYPE_StructView, TYPE_ComboHeight, TYPE_Language, TYPE_DetectMax, TYPE_BarState, TYPE_ReadOnly, TYPE_BmpWidth, TYPE_BmpZoom, TYPE_BmpPallet, TYPE_MaxOnMemory, TYPE_MaxMapSize, TYPE_TagAll, TYPE_SubCursor, TYPE_Colors, TYPE_MemberColumns2, TYPE_PageMargin, TYPE_DumpHeader, TYPE_DumpPage, TYPE_QWordAddr, TYPE_ClearUndoRedoWhenSave, TYPE_SyncScroll, TYPE_Grid, TYPE_BmpColorWidth, TYPE_InspectView, TYPE_AnalyzerView, TYPE_BmpAddressTooltip, TYPE_MiniToolbar, TYPE_lastPalletName, TYPE_LastSplitView, TYPE_ThemeMode, TYPE_PortableVersion};
+enum {TYPE_CharSet=0, TYPE_AutoDetect, TYPE_ByteOrder, TYPE_FontName, TYPE_FontStyle, TYPE_FontSize, TYPE_FrameLeft, TYPE_FrameTop, TYPE_CmdShow, TYPE_FrameHeight, TYPE_FrameHeight2, TYPE_FrameWidth2, TYPE_SplitHPos, TYPE_SplitVPos, TYPE_SplitStruct, TYPE_StructView, TYPE_ComboHeight, TYPE_Language, TYPE_DetectMax, TYPE_BarState, TYPE_ReadOnly, TYPE_BmpWidth, TYPE_BmpZoom, TYPE_BmpPallet, TYPE_MaxOnMemory, TYPE_MaxMapSize, TYPE_TagAll, TYPE_SubCursor, TYPE_Colors, TYPE_MemberColumns2, TYPE_PageMargin, TYPE_DumpHeader, TYPE_DumpPage, TYPE_QWordAddr, TYPE_ClearUndoRedoWhenSave, TYPE_UndoMemoryLimit, TYPE_SyncScroll, TYPE_Grid, TYPE_BmpColorWidth, TYPE_InspectView, TYPE_AnalyzerView, TYPE_BmpAddressTooltip, TYPE_MiniToolbar, TYPE_lastPalletName, TYPE_LastSplitView, TYPE_ThemeMode, TYPE_PortableVersion};
 
 static int g_cfgVer = 0;
 static int g_numReadColors = 0;
@@ -69,6 +69,7 @@ case TYPE_SubCursor: options.bSubCursor = val; break;
 case TYPE_DumpPage: options.nDumpPage = val; break;
 case TYPE_QWordAddr: options.bQWordAddr = val; break;
 case TYPE_ClearUndoRedoWhenSave: options.bClearUndoRedoWhenSave = val; break;
+case TYPE_UndoMemoryLimit: options.nUndoMemoryLimit = val; break;
 case TYPE_SyncScroll: options.bSyncScroll = val; break;
 case TYPE_Grid: options.iGrid = val; break;
 case TYPE_BmpColorWidth: options.nBmpColorWidth = val; break;
@@ -268,6 +269,7 @@ RGBA    = [#] (H {8});
 	"DumpPage"			{ RETT(INTTYPE, TYPE_DumpPage); }
 	"QWordAddr"			{ RETT(INTTYPE, TYPE_QWordAddr); }
 	"ClearUndoRedoWhenSave"		{ RETT(INTTYPE, TYPE_ClearUndoRedoWhenSave); }
+	"UndoMemoryLimit"		{ RETT(INTTYPE, TYPE_UndoMemoryLimit); }
 	"SyncScroll"			{ RETT(INTTYPE, TYPE_SyncScroll); }
 	"Grid"				{ RETT(INTTYPE, TYPE_Grid); }
 	"BmpColorWidth"			{ RETT(INTTYPE, TYPE_BmpColorWidth); }

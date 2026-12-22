@@ -32,6 +32,7 @@ void CBZDoc2::DeleteContents(BOOL bRecreateSFC)
   {
     m_pSFC = new CSuperFileCon();
     m_pSFC->SetClearUndoRedoWhenSave(options.bClearUndoRedoWhenSave);
+    m_pSFC->SetHistoryLimit(options.GetUndoMemoryLimit());
   }
   m_arrMarks.RemoveAll();
 }
@@ -233,6 +234,7 @@ BOOL CBZDoc2::OpenDocument(LPCTSTR lpszPathName, HWND hWnd)
   }
   CSuperFileCon *pSFC = new CSuperFileCon();
   pSFC->SetClearUndoRedoWhenSave(options.bClearUndoRedoWhenSave);
+  pSFC->SetHistoryLimit(options.GetUndoMemoryLimit());
   if(!pSFC || !pSFC->Open(lpszPathName, m_pSFC))
   {
 //    ATLASSERT(FALSE);

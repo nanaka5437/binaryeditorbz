@@ -47,6 +47,7 @@ public:
 	//	m_dwMaxMapSize  = options.dwMaxMapSize / (1024*1024);
 		m_bQWordAddr = options.bQWordAddr;
     m_bClearUndoRedoWhenSave = options.bClearUndoRedoWhenSave; 
+    m_nUndoMemoryLimit = options.nUndoMemoryLimit;
 		m_nDumpPage = options.nDumpPage;
 	}
 
@@ -54,6 +55,7 @@ public:
 //	UINT	m_dwMaxMapSize;
 	BOOL	m_bQWordAddr;
   BOOL  m_bClearUndoRedoWhenSave;
+  int   m_nUndoMemoryLimit;
 	int		m_nDumpPage;
 
 	BEGIN_MSG_MAP(CSettingDlg)
@@ -70,6 +72,7 @@ public:
 		DDX_CHECK(IDC_QWORDADDR, m_bQWordAddr);
     DDX_CHECK(IDC_CLEARUNDOREDOWHENSAVE, m_bClearUndoRedoWhenSave);
 		DDX_INT(IDE_DUMPPAGE, m_nDumpPage)
+		DDX_INT(IDE_UNDOMEMORYLIMIT, m_nUndoMemoryLimit)
 	END_DDX_MAP()
 
 	BOOL OnInitDialog(CWindow wndFocus, LPARAM lInitParam)
@@ -87,6 +90,7 @@ public:
 	//	options.dwMaxMapSize  = m_dwMaxMapSize * (1024*1024);
 		options.bQWordAddr = m_bQWordAddr;
     options.bClearUndoRedoWhenSave = m_bClearUndoRedoWhenSave;
+    options.nUndoMemoryLimit = m_nUndoMemoryLimit;
 		options.nDumpPage = m_nDumpPage;
 		EndDialog(nID);
 	}

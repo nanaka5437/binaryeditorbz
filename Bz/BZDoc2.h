@@ -61,6 +61,7 @@ public:
   _inline BOOL IsModified() { return m_pSFC ? m_pSFC->IsModified() : FALSE; };
   
   _inline void SetClearUndoRedoWhenSave(BOOL bClearUndoRedoWhenSave) { return m_pSFC ? m_pSFC->SetClearUndoRedoWhenSave(bClearUndoRedoWhenSave) : 0; }
+  _inline void SetHistoryLimit(UINT64 dwLimit) { if(m_pSFC)m_pSFC->SetHistoryLimit(dwLimit); }
 
   CString GetFilePath() { return m_pSFC ? m_pSFC->GetFilePath() : _T(""); }
   CString GetDocName()
