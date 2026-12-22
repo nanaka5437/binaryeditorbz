@@ -20,7 +20,7 @@ foreach ($platform in $Platforms) {
     & $build
     if ($LASTEXITCODE) { throw "Build failed: $platform" }
     # The cases use separate directories and mostly wait for disk flushes.
-    $runs = foreach ($case in 'grow', 'grow-undo', 'truncate', 'truncate-undo', 'saveas-fail', 'saveas-locked', 'saveas-keep', 'untitled', 'random') {
+    $runs = foreach ($case in 'grow', 'grow-undo', 'truncate', 'truncate-undo', 'saveas-fail', 'saveas-locked', 'saveas-keep', 'journal-crash', 'journal-fail', 'journal-fail-undo', 'journal-blocked', 'untitled', 'random') {
         $work = Join-Path $out "run-$case"
         New-Item -ItemType Directory -Force $work | Out-Null
         $log = Join-Path $out "$case.log"

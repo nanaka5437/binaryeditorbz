@@ -153,6 +153,7 @@ private:
 
 public:
   BOOL OnFileOpen(LPCTSTR lpszPathName = NULL, HWND hWnd = NULL);
+  BOOL SaveDocument(LPCTSTR lpszPathName, HWND hWnd);
   BOOL OnFileSave(HWND hWnd = NULL);
   void OnFileSaveAs(HWND hWnd = NULL);
   void ToggleReadOnly();

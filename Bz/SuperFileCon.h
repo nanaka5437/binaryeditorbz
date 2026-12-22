@@ -43,6 +43,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #define SHIFTBUFSIZE 8*1024*1024
 
+// Tests define this to interrupt a save at a given step.
+#ifndef SFC_SAVE_TEST_POINT
+#define SFC_SAVE_TEST_POINT(step)
+#endif
+
 
 typedef enum {	UNDO_INS, UNDO_OVR, UNDO_DEL } UndoMode;
 typedef enum {	CHUNK_FILE, /*CHUNK_UNDO,*/ CHUNK_MEM } DataChunkType;
@@ -154,7 +159,7 @@ public:
     m_dwTotal = 0;
     m_dwTotalSavedFile = 0;
     m_bReadOnly = FALSE;
-    m_bSaveIncomplete = FALSE;
+    m_bSaveIncomplete = m_bJournalFailed = m_bRollbackPending = FALSE;
     m_bClearUndoRedoWhenSave = FALSE;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     m_dwRefCount = 1;
@@ -462,7 +467,7 @@ public:
   }
 
   //_TAMAWriteFileEx: nWriteSize‚ðDWORD -> size_t‚ÉŠg’£
-  HRESULT _TAMAWriteFileEx(CAtlFile *pFile, LPBYTE pData, UINT64 dwStart, size_t nWriteSize)
+  static HRESULT _TAMAWriteFileEx(CAtlFile *pFile, LPBYTE pData, UINT64 dwStart, size_t nWriteSize)
   {
     UINT64 dwStartAddr = dwStart;
     LPBYTE pDataC = pData;
@@ -895,7 +900,10 @@ RETRY__Save_ProccessAllChunks:
     return memDataChunk->dwSkipOffset + memDataChunk->dataMem->pData;
   }
 
-  BOOL Save() //ã‘‚«•Û‘¶
+  // Overwrites without a length change are protected by a journal. If the
+  // journal cannot be written, this fails and IsJournalFailed() returns TRUE;
+  // bAllowNoJournal saves without that protection.
+  BOOL Save(BOOL bAllowNoJournal = FALSE) //ã‘‚«•Û‘¶
   {
     if(m_bReadOnly || !m_file.m_h)return FALSE;
     //CWaitCursor wait;
@@ -903,6 +911,9 @@ RETRY__Save_ProccessAllChunks:
 #ifdef SFC_EASYDEBUG
     _EasyDebug_OutputOp1(SFCOP_SAVE);
 #endif
+    m_bJournalFailed = FALSE;
+    if(m_bRollbackPending && !_Save_RetryRollback())return FALSE;
+    if(_Save_CanWriteInPlace())return _SaveInPlace(bAllowNoJournal);
     // Grow first: a full disk must fail before any data or history changes.
     if(m_dwTotal > m_dwTotalSavedFile && FAILED(m_file.SetSize(m_dwTotal)))
     {
@@ -927,6 +938,235 @@ RETRY__Save_ProccessAllChunks:
     return !m_bSaveIncomplete;
   }
 
+  BOOL IsJournalFailed() { return m_bJournalFailed; }
+
+  // A save of this file was interrupted and its old data can be restored.
+  static BOOL HasInterruptedSave(LPCTSTR lpszPathName)
+  {
+    CAtlFile file, journal;
+    CString journalPath;
+    UINT64 dwSize = 0;
+    if(!_Journal_Open(lpszPathName, GENERIC_READ, file, journal, journalPath) || FAILED(file.GetSize(dwSize)))return FALSE;
+    return _Journal_Scan(journal, dwSize, NULL);
+  }
+  static BOOL RestoreInterruptedSave(LPCTSTR lpszPathName)
+  {
+    CAtlFile file, journal;
+    CString journalPath;
+    if(!_Journal_Open(lpszPathName, GENERIC_READ|GENERIC_WRITE, file, journal, journalPath) || !_Journal_Restore(journal, file))return FALSE;
+    _Journal_Remove(journal, journalPath);
+    return TRUE;
+  }
+  static void DiscardInterruptedSave(LPCTSTR lpszPathName)
+  {
+    CAtlFile file, journal;
+    CString journalPath;
+    if(_Journal_Open(lpszPathName, GENERIC_READ, file, journal, journalPath))_Journal_Remove(journal, journalPath);
+  }
+
+private:
+  // Journal: magic, file size, {offset, size, old data}..., ~0, checksum.
+  // It is only valid with the final checksum, which is written before the file
+  // is touched. An incomplete journal therefore means an unchanged file.
+  static const char* _Journal_Magic() { return "BZJRNL01"; }
+
+  static CString _Journal_GetPath(HANDLE hFile, LPCTSTR lpszPathName)
+  {
+    return _GetFinalPath(hFile, lpszPathName) + _T(".bz-journal");
+  }
+  static BOOL _Journal_HasMagic(CAtlFile& journal)
+  {
+    char magic[8];
+    return SUCCEEDED(journal.Seek(0, FILE_BEGIN)) && SUCCEEDED(journal.Read(magic, sizeof magic)) && !memcmp(magic, _Journal_Magic(), sizeof magic);
+  }
+  static BOOL _Journal_Open(LPCTSTR lpszPathName, DWORD dwFileAccess, CAtlFile& file, CAtlFile& journal, CString& journalPath)
+  {
+    if(FAILED(file.Create(lpszPathName, dwFileAccess, FILE_SHARE_READ | (dwFileAccess & GENERIC_WRITE ? 0 : FILE_SHARE_WRITE), OPEN_EXISTING)))return FALSE;
+    journalPath = _Journal_GetPath(file, lpszPathName);
+    // Read-only media can still hold a journal, but nothing can be restored there.
+    return SUCCEEDED(journal.Create(journalPath, GENERIC_READ|GENERIC_WRITE, 0, OPEN_EXISTING)) && _Journal_HasMagic(journal);
+  }
+  static void _Journal_Remove(CAtlFile& journal, LPCTSTR journalPath)
+  {
+    // An empty journal is harmless if the deletion fails.
+    journal.SetSize(0);
+    journal.Close();
+    ::DeleteFile(journalPath);
+  }
+  static UINT64 _Journal_Hash(UINT64 hash, const void *pData, size_t dwSize) // FNV-1a
+  {
+    const BYTE *p = (const BYTE *)pData;
+    for(size_t i=0; i<dwSize; i++)hash = (hash ^ p[i]) * 0x100000001B3ULL;
+    return hash;
+  }
+  static BOOL _Journal_Append(CAtlFile& journal, UINT64& hash, const void *pData, size_t dwSize)
+  {
+    hash = _Journal_Hash(hash, pData, dwSize);
+    return SUCCEEDED(journal.Write(pData, (DWORD)dwSize));
+  }
+  static BOOL _Journal_Next(CAtlFile& journal, UINT64& hash, void *pData, size_t dwSize)
+  {
+    if(FAILED(journal.Read(pData, (DWORD)dwSize)))return FALSE;
+    hash = _Journal_Hash(hash, pData, dwSize);
+    return TRUE;
+  }
+
+  BOOL _Journal_Create(CAtlFile& journal, LPCTSTR journalPath)
+  {
+    UINT64 dwOldSize = 0;
+    if(FAILED(journal.Create(journalPath, GENERIC_READ|GENERIC_WRITE, 0, OPEN_ALWAYS)))return FALSE;
+    // Never overwrite a file that only happens to have this name.
+    if(FAILED(journal.GetSize(dwOldSize)) || (dwOldSize && !_Journal_HasMagic(journal)))
+    {
+      journal.Close();
+      return FALSE;
+    }
+    size_t dwBufSize = SHIFTBUFSIZE;
+    LPBYTE buf = (LPBYTE)mallocMax(&dwBufSize);
+    UINT64 hash = 0xCBF29CE484222325ULL;
+    BOOL bRet = buf && SUCCEEDED(journal.SetSize(0)) && SUCCEEDED(journal.Seek(0, FILE_BEGIN))
+      && _Journal_Append(journal, hash, _Journal_Magic(), 8) && _Journal_Append(journal, hash, &m_dwTotalSavedFile, 8);
+    TAMAFILECHUNK *pChunk;
+    RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
+    {
+      if(!bRet)break;
+      if(pChunk->bSaved)continue;
+      UINT64 record[2] = { pChunk->dwStart, pChunk->dwEnd - pChunk->dwStart + 1 };
+      bRet = _Journal_Append(journal, hash, record, sizeof record);
+      for(UINT64 dwPos = 0; bRet && dwPos < record[1]; )
+      {
+        size_t dwCopySize = (size_t)min((UINT64)dwBufSize, record[1] - dwPos);
+        bRet = SUCCEEDED(_TAMAReadFileEx(&m_file, buf, record[0] + dwPos, dwCopySize)) && _Journal_Append(journal, hash, buf, dwCopySize);
+        dwPos += dwCopySize;
+      }
+    }
+    free(buf);
+    SFC_SAVE_TEST_POINT(1);
+    UINT64 end = _UI64_MAX;
+    bRet = bRet && _Journal_Append(journal, hash, &end, sizeof end)
+      && SUCCEEDED(journal.Write(&hash, sizeof hash)) && SUCCEEDED(journal.Flush());
+    if(!bRet)_Journal_Remove(journal, journalPath);
+    return bRet;
+  }
+
+  // Checks the journal, and with pTarget also writes the old data back.
+  static BOOL _Journal_Scan(CAtlFile& journal, UINT64 dwFileSize, CAtlFile *pTarget)
+  {
+    UINT64 hash = 0xCBF29CE484222325ULL, header[2];
+    if(FAILED(journal.Seek(0, FILE_BEGIN)) || !_Journal_Next(journal, hash, header, sizeof header)
+      || memcmp(header, _Journal_Magic(), 8) || header[1] != dwFileSize)return FALSE;
+    size_t dwBufSize = SHIFTBUFSIZE;
+    LPBYTE buf = (LPBYTE)mallocMax(&dwBufSize);
+    LPBYTE current = pTarget ? (LPBYTE)malloc(dwBufSize) : NULL;
+    BOOL bRet = FALSE;
+    while(buf && (current || !pTarget))
+    {
+      UINT64 dwOffset, dwSize;
+      if(!_Journal_Next(journal, hash, &dwOffset, sizeof dwOffset))break;
+      if(dwOffset == _UI64_MAX)
+      {
+        UINT64 checksum;
+        bRet = SUCCEEDED(journal.Read(&checksum, sizeof checksum)) && checksum == hash;
+        break;
+      }
+      if(!_Journal_Next(journal, hash, &dwSize, sizeof dwSize) || dwOffset > dwFileSize || dwSize > dwFileSize - dwOffset)break;
+      while(dwSize)
+      {
+        size_t dwCopySize = (size_t)min((UINT64)dwBufSize, dwSize);
+        if(!_Journal_Next(journal, hash, buf, dwCopySize))break;
+        // Skip data that was not overwritten yet.
+        if(pTarget && (FAILED(_TAMAReadFileEx(pTarget, current, dwOffset, dwCopySize)) || memcmp(current, buf, dwCopySize))
+          && FAILED(_TAMAWriteFileEx(pTarget, buf, dwOffset, dwCopySize)))break;
+        dwOffset += dwCopySize;
+        dwSize -= dwCopySize;
+      }
+      if(dwSize)break;
+    }
+    free(buf);
+    free(current);
+    return bRet;
+  }
+  static BOOL _Journal_Restore(CAtlFile& journal, CAtlFile& file)
+  {
+    UINT64 dwSize = 0;
+    return SUCCEEDED(file.GetSize(dwSize)) && _Journal_Scan(journal, dwSize, NULL)
+      && _Journal_Scan(journal, dwSize, &file) && SUCCEEDED(file.Flush());
+  }
+
+  // Only memory chunks changed, and nothing has to move.
+  BOOL _Save_CanWriteInPlace()
+  {
+    if(m_dwTotal != m_dwTotalSavedFile)return FALSE;
+    _ClearSavedFlags();
+    TAMAFILECHUNK *pChunk;
+    RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
+    {
+      if(!pChunk->bSaved && pChunk->dataChunk->dataType == CHUNK_FILE)return FALSE;
+    }
+    return TRUE;
+  }
+
+  BOOL _SaveInPlace(BOOL bAllowNoJournal)
+  {
+    CString journalPath = _Journal_GetPath(m_file, m_filePath);
+    CAtlFile journal;
+    BOOL bJournal = _Journal_Create(journal, journalPath);
+    if(!bJournal && !bAllowNoJournal)
+    {
+      m_bJournalFailed = TRUE;
+      return FALSE;
+    }
+    // Load old data that the history needs before it is overwritten.
+    if(!m_bClearUndoRedoWhenSave && !_Save_ConvertUndo())
+    {
+      _UndoRedo_DestroyAll();
+      m_bSaveIncomplete = TRUE;
+    }
+    SFC_SAVE_TEST_POINT(2);
+
+    BOOL bRet = TRUE;
+    TAMAFILECHUNK *pChunk;
+    RB_FOREACH(pChunk, _TAMAFILECHUNK_HEAD, &m_filemapHead)
+    {
+      if(pChunk->bSaved)continue;
+      bRet = SUCCEEDED(_TAMAWriteFileEx(&m_file, _TAMAFILECHUNK_GetRealStartPointer(pChunk), pChunk->dwStart, (size_t)(pChunk->dwEnd - pChunk->dwStart + 1)));
+      if(!bRet)break;
+      SFC_SAVE_TEST_POINT(3);
+    }
+    bRet = bRet && SUCCEEDED(m_file.Flush());
+    if(!bRet)
+    {
+      if(bJournal && _Journal_Restore(journal, m_file))
+      {
+        _Journal_Remove(journal, journalPath);
+        return FALSE;
+      }
+      // The document is still complete, but history may refer to lost data.
+      _UndoRedo_DestroyAll();
+      m_bSaveIncomplete = TRUE;
+      m_bRollbackPending = bJournal;
+      return FALSE;
+    }
+    SFC_SAVE_TEST_POINT(4);
+    if(bJournal)_Journal_Remove(journal, journalPath);
+    if(m_bClearUndoRedoWhenSave)_UndoRedo_DestroyAll();
+    m_savedIndex = m_redoIndex;
+    m_bSaveIncomplete = FALSE;
+    _Save_RebuildFileMap();
+    return TRUE;
+  }
+
+  BOOL _Save_RetryRollback()
+  {
+    CString journalPath = _Journal_GetPath(m_file, m_filePath);
+    CAtlFile journal;
+    if(FAILED(journal.Create(journalPath, GENERIC_READ|GENERIC_WRITE, 0, OPEN_EXISTING)) || !_Journal_Restore(journal, m_file))return FALSE;
+    _Journal_Remove(journal, journalPath);
+    m_bRollbackPending = FALSE;
+    return TRUE;
+  }
+
+public:
   // The file now holds the whole document in order.
   void _Save_RebuildFileMap()
   {
@@ -955,6 +1195,7 @@ private:
   // that a failure leaves the target, this document and its history unchanged.
   BOOL _SaveAs(LPCTSTR lpszPathName)
   {
+    m_bJournalFailed = FALSE;
     CString target = lpszPathName;
     BOOL bExists = FALSE;
     {
@@ -981,6 +1222,9 @@ private:
       return FALSE;
     }
 
+    // A journal of the replaced file must not be applied to the new one.
+    DiscardInterruptedSave(lpszPathName);
+
     // The target is complete. If it cannot be opened, this document stays valid
     // because it still uses the old file.
     for(int i=0; FAILED(dstFile.Create(lpszPathName, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, OPEN_EXISTING)); i++)
@@ -990,18 +1234,18 @@ private:
     }
 
     // The old file is still open: move history that refers to it.
-    if(m_bClearUndoRedoWhenSave || !_SaveAs_ConvertUndo())_UndoRedo_DestroyAll();
+    if(m_bClearUndoRedoWhenSave || !_Save_ConvertUndo())_UndoRedo_DestroyAll();
     m_savedIndex = m_redoIndex;
     m_file = dstFile;
     m_filePath = lpszPathName;
     m_dwTotalSavedFile = m_dwTotal;
-    m_bSaveIncomplete = FALSE;
+    m_bSaveIncomplete = m_bRollbackPending = FALSE;
     _Save_RebuildFileMap();
     ATLTRACE("--------------SaveAs()\n");
     return TRUE;
   }
 
-  BOOL _SaveAs_ConvertUndo()
+  BOOL _Save_ConvertUndo()
   {
     struct _TAMAOLDFILECHUNK_HEAD oldFilemapHead;
     BOOL bRet = _OldFileMap_Make(&oldFilemapHead, &m_file)
@@ -1015,6 +1259,11 @@ private:
   {
     DWORD dwAttributes = ::GetFileAttributes(lpszPathName);
     if(dwAttributes == INVALID_FILE_ATTRIBUTES || !(dwAttributes & FILE_ATTRIBUTE_REPARSE_POINT))return lpszPathName;
+    return _GetFinalPath(hFile, lpszPathName);
+  }
+
+  static CString _GetFinalPath(HANDLE hFile, LPCTSTR lpszPathName)
+  {
     // Not declared for the _WIN32_WINNT used by this project.
     typedef DWORD (WINAPI *GetFinalPath)(HANDLE, LPWSTR, DWORD, DWORD);
     GetFinalPath pGetFinalPath = (GetFinalPath)::GetProcAddress(::GetModuleHandle(_T("kernel32.dll")), "GetFinalPathNameByHandleW");
@@ -1973,6 +2222,8 @@ private:
   UINT64	m_dwTotalSavedFile;
   BOOL	m_bReadOnly;
   BOOL	m_bSaveIncomplete; // The last Save() failed after it changed the file or the history.
+  BOOL	m_bJournalFailed; // The last Save() did not start because it could not write a journal.
+  BOOL	m_bRollbackPending; // The file is partly overwritten; its journal still has the old data.
   BOOL  m_bClearUndoRedoWhenSave;
   
   DWORD m_dwRefCount;
@@ -2056,13 +2307,13 @@ private:
     m_dwTotal = 0;
     m_dwTotalSavedFile = 0;
     m_bReadOnly = FALSE;
-    m_bSaveIncomplete = FALSE;
+    m_bSaveIncomplete = m_bJournalFailed = m_bRollbackPending = FALSE;
     //m_bClearUndoRedoWhenSave = FALSE;
     m_savedIndex = m_redoIndex = m_dwHiddenStart = m_dwHiddenSize = 0;
     _ClearInternalCacheData();
   }
 
-  void* mallocMax(size_t *nIdealSize)
+  static void* mallocMax(size_t *nIdealSize)
   {
     void *pAlloc = NULL;
     size_t nTrySize = *nIdealSize;
@@ -3084,7 +3335,7 @@ FFL_ERR1:
   }
 
   //_TAMAReadFileEx: ReadSize‚ðDWORD -> size_t‚ÉŠg’£
-  HRESULT _TAMAReadFileEx(CAtlFile *pFile, LPBYTE pData, UINT64 dwStart, size_t nReadSize)
+  static HRESULT _TAMAReadFileEx(CAtlFile *pFile, LPBYTE pData, UINT64 dwStart, size_t nReadSize)
   {
     UINT64 dwStartAddr = dwStart;
     LPBYTE pDataC = pData;
