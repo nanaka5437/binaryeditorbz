@@ -107,7 +107,7 @@ void CBZView::OnUpdateEditValue()      { UIEnable(ID_EDIT_VALUE, !m_pDoc->IsRead
 void CBZView::OnUpdateEditSelectAll()  { UIEnable(ID_EDIT_SELECT_ALL, m_pDoc->GetDocSize()!=0); }
 void CBZView::OnUpdateStatusInfo()
 {
-  if(GetMainFrame()->m_bDisableStatusInfo) return;
+  if(GetMainFrame()->m_bDisableStatusInfo || GetMainFrame()->m_bPrintPreview) return;
   if(GetFileSize()) {
     UISetText(1/*ID_INDICATOR_INFO*/, GetStatusInfoText());
     //UIEnable(ID_INDICATOR_INFO, TRUE);
@@ -787,7 +787,7 @@ void CBZView::PrePrintPage/*BeginPrintJob(HDC hDC)*/(UINT nPage, HDC hDC)
   SetMargin(hDC);
 
   m_dwPrint = (m_bBlock) ? (BlockBegin()&~(16-1)) : 0;
-  m_dwPrint += nPage * m_nPageLen * 16;
+  m_dwPrint += (UINT64)nPage * m_nPageLen * 16;
 }
 
 void CBZView::SetColor(TextColor n)
@@ -1591,6 +1591,7 @@ void CBZView::ChangeFont(LOGFONT& logFont)
 
 void CBZView::UpdateStatusInfo()
 {
+	if(GetMainFrame()->m_bPrintPreview) return;	// shows the page number
 	GetMainFrame()->m_statusbar.SetText(1, GetStatusInfoText());
 }
 

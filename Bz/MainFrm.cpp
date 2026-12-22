@@ -244,6 +244,7 @@ void CMainFrame::OnFilePrintSetup(UINT uNotifyCode, int nID, CWindow wndCtl)
     m_printerCur.ClosePrinter();
     m_printerCur.OpenPrinter(dlg.m_psd.hDevNames, m_devmodeCur);
     dlg.GetMargins(options.rMargin, NULL);
+    if(m_bPrintPreview) ShowPreviewPage(m_wndPrintPreview.m_nCurPage);
   }
   ::GlobalFree(dlg.m_psd.hDevMode);
   ::GlobalFree(dlg.m_psd.hDevNames);
@@ -292,6 +293,63 @@ void CBZPrintPreviewWindow::DoPaint(WTL::CDCHandle dc, RECT& rc)
   dc.RestoreDC(nSaved);
 }
 
+LRESULT CBZPrintPreviewWindow::OnKeyDown(UINT /*uMsg*/, WPARAM wParam, LPARAM /*lParam*/, BOOL& bHandled)
+{
+  int nPage = m_nCurPage;
+  switch(wParam)
+  {
+  case VK_NEXT:
+  case VK_DOWN:
+  case VK_RIGHT: nPage++; break;
+  case VK_PRIOR:
+  case VK_UP:
+  case VK_LEFT:  nPage--; break;
+  case VK_HOME:  nPage = 0; break;
+  case VK_END:   nPage = INT_MAX; break;
+  default:
+    bHandled = FALSE;
+    return 0;
+  }
+  GetMainFrame()->ShowPreviewPage(nPage);
+  return 0;
+}
+
+LRESULT CBZPrintPreviewWindow::OnMouseWheelPage(UINT /*uMsg*/, WPARAM wParam, LPARAM /*lParam*/, BOOL& /*bHandled*/)
+{
+  m_nWheel += GET_WHEEL_DELTA_WPARAM(wParam);
+  int nPages = m_nWheel / WHEEL_DELTA;
+  m_nWheel -= nPages * WHEEL_DELTA;
+  if(nPages != 0)
+    GetMainFrame()->ShowPreviewPage(m_nCurPage - nPages);
+  return 0;
+}
+
+// The printer, margins, font or file may have changed since the last page was drawn, so set up everything again.
+void CMainFrame::ShowPreviewPage(int nPage)
+{
+  CBZView *bzView = GetActiveBZView();
+  if(bzView==NULL || m_printerCur.IsNull() || m_devmodeCur.IsNull())return;
+
+  nPage = max(nPage, 0);
+  if(m_bPrintPreview && m_wndPrintPreview.m_nMaxPage > 0)
+    nPage = min(nPage, m_wndPrintPreview.m_nMaxPage);
+  else if(nPage == INT_MAX)
+    nPage = 0;
+
+  bzView->m_bBeginPrintJob = FALSE;
+  m_wndPrintPreview.SetPrintPreviewInfo(m_printerCur, m_devmodeCur, bzView, 0, m_wndPrintPreview.m_nMaxPage);
+  m_wndPrintPreview.SetPage(nPage); // also updates m_nMaxPage
+  if(nPage > m_wndPrintPreview.m_nMaxPage)
+    m_wndPrintPreview.SetPage(m_wndPrintPreview.m_nMaxPage);
+  if(m_wndPrintPreview.IsWindow())
+    m_wndPrintPreview.Invalidate();
+
+  CString sFormat, sPage;
+  sFormat.LoadString(IDS_PREVIEW_PAGE);
+  sPage.Format(sFormat, m_wndPrintPreview.m_nCurPage + 1, m_wndPrintPreview.m_nMaxPage + 1);
+  m_statusbar.SetText(1, sPage);
+}
+
 void CMainFrame::OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl)
 {
   CBZView *bzView = GetActiveBZView();
@@ -306,18 +364,27 @@ void CMainFrame::OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl)
       m_hWndClient = pSplitter->m_hWnd;
     }
     m_wndPrintPreview.DestroyWindow();
-    bzView->m_bBeginPrintJob = FALSE;
     m_bPrintPreview = FALSE;
-    bzView->EndPrintJob(0,0);
+    // The active view may have changed while the preview was open.
+    CBZCoreData *pCoreData = CBZCoreData::GetInstance();
+    for(DWORD i = 0; i < pCoreData->GetCountBZView(); i++)
+    {
+      CBZView *pView = pCoreData->GetBZView(i);
+      if(pView == NULL || !pView->m_bPrinting) continue;
+      pView->m_bBeginPrintJob = FALSE;
+      pView->EndPrintJob(0,0);
+    }
+    bzView->UpdateStatusInfo();
+    bzView->SetFocus();
   } else {
-    bzView->m_bBeginPrintJob = FALSE;
-    m_wndPrintPreview.SetPrintPreviewInfo(m_printerCur, m_devmodeCur, bzView, 0, 0);
-    m_wndPrintPreview.SetPage(0);
+    m_wndPrintPreview.m_nMaxPage = 0;
+    ShowPreviewPage(0);
     m_wndPrintPreview.Create(m_hWnd, rcDefault, NULL, 0, /*WS_EX_CLIENTEDGE |*/ WS_EX_STATICEDGE);
     BZDarkMode::ApplyToScrollWindow(m_wndPrintPreview);
     m_hWndClient = m_wndPrintPreview;
     if(pSplitter)pSplitter->ShowWindow(SW_HIDE);
     m_bPrintPreview = TRUE;
+    m_wndPrintPreview.SetFocus(); // keys must not reach the hidden view
   }
  // UISetCheck(ID_FILE_PRINT_PREVIEW, m_bPrintPreview);
 

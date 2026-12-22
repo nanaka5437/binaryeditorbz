@@ -64,9 +64,30 @@ public:
   typedef WTL::CZoomPrintPreviewWindowImpl<CBZPrintPreviewWindow> baseClass;
   DECLARE_WND_CLASS_EX(_T("BZ_PrintPreview"), CS_VREDRAW | CS_HREDRAW, -1)
 
+  BEGIN_MSG_MAP(CBZPrintPreviewWindow)
+    MESSAGE_HANDLER(WM_KEYDOWN, OnKeyDown)
+    MESSAGE_HANDLER(WM_MOUSEWHEEL, OnMouseWheelPage)
+    MESSAGE_HANDLER(WM_LBUTTONDOWN, OnLButtonDownFocus)
+    CHAIN_MSG_MAP(baseClass)
+  END_MSG_MAP()
+
+  CBZPrintPreviewWindow() : m_nWheel(0) {}
+
+  LRESULT OnKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
+  LRESULT OnMouseWheelPage(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled);
+  LRESULT OnLButtonDownFocus(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& bHandled)
+  {
+    SetFocus();
+    bHandled = FALSE;
+    return 0;
+  }
+
   void DoPrePaint(WTL::CDCHandle dc, RECT& rc);
   void DoPaint(WTL::CDCHandle /*dc*/) {} // required by CScrollImpl, not used
   void DoPaint(WTL::CDCHandle dc, RECT& rc);
+
+private:
+  int m_nWheel;
 };
 
 class CMainFrame : public WTL::CFrameWindowImpl<CMainFrame>, public WTL::CUpdateUI<CMainFrame>, public WTL::CMessageFilter, public WTL::CIdleHandler
@@ -426,6 +447,7 @@ public:
   void OnFilePrint(UINT uNotifyCode, int nID, CWindow wndCtl);
   void OnFilePrintSetup(UINT uNotifyCode, int nID, CWindow wndCtl);
   void OnFilePrintPreview(UINT uNotifyCode, int nID, CWindow wndCtl);
+  void ShowPreviewPage(int nPage);
   void OnFileRecent(UINT uNotifyCode, int nID, CWindow wndCtl);
   
   LRESULT OnStatusBarClicked(LPNMHDR pnmh);
