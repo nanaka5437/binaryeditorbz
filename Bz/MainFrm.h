@@ -110,13 +110,7 @@ public:
     return FALSE;
   }
 
-  virtual BOOL OnIdle()
-  {
-    _OnInitMenuPopup();
-    UIUpdateToolBar();
-    //UIUpdateMenuBar();
-    return FALSE;
-  }
+  virtual BOOL OnIdle();
 
   BEGIN_MSG_MAP(CMainFrame)
     MSG_WM_CREATE(OnCreate)

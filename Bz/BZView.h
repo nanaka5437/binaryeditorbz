@@ -252,6 +252,16 @@ public:
     UIUpdateStatusBar();
   }
 
+  void UpdateStatusPanes()
+  {
+    if(m_pDoc == NULL) return;
+    OnUpdateStatusInfo();
+    OnUpdateStatusSize();
+    OnUpdateStatusChar();
+    OnUpdateStatusIns();
+    UIUpdateStatusBar();
+  }
+
 public:
   void OnContextMenu(CWindow wnd, WTL::CPoint point)
   {
