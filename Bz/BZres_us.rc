@@ -798,6 +798,7 @@ BEGIN
     IDS_ASK_RESTORE_SAVE    "The last save of this file was interrupted, so it may be partly overwritten.\nRestore the contents from before that save?\n\nChoose No if another application has changed the file since then. No deletes the recovery data and opens the file as it is."
     IDS_ERR_RESTORE_SAVE    "The previous contents could not be restored. The recovery data has been kept."
     IDS_ASK_SAVE_UNPROTECTED "The file cannot be saved in a way that survives an interruption. Possible reasons are low disk space, no permission to create files in the folder, hard links, or another application using the file.\nSave without protection?\n\nA power failure or crash during the save could damage the file."
+    IDS_PREVIEW_PAGE        "Page %d / %d (PageUp / PageDown to move)"
 END
 
 STRINGTABLE
