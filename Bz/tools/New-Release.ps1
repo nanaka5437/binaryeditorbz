@@ -13,10 +13,19 @@ $mt = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\mt.ex
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
 if (!$mt) { throw 'Windows SDK mt.exe not found.' }
 
+# Show the version of the tag in the files. Other builds use Bz/BzVersion.h.
+$fileVersion = ''
+if ($Version -notlike 'git-*') {
+    $number = ($Version -replace '^v' -replace '-.*$') -replace '^(\d{4})(\d{2})(\d{2})$','$1.$2.$3'
+    $parts = @($number.Split('.') | ForEach-Object { [int]$_ }) + 0,0,0 | Select-Object -First 4
+    if ($parts | Where-Object { $_ -gt 65535 }) { throw "Each part of the version must be at most 65535: $Version" }
+    $fileVersion = $parts -join '.'
+}
+
 # Never include leftover files from another build.
 $out = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
 foreach ($platform in 'x64','Win32') {
-    & $msbuild "$repo/Bz/Bz.sln" /m:3 /v:minimal /p:Configuration=Release /p:UseCheckedInParsers=true "/p:Platform=$platform"
+    & $msbuild "$repo/Bz/Bz.sln" /m:3 /v:minimal /p:Configuration=Release /p:UseCheckedInParsers=true "/p:Platform=$platform" "/p:BzVersion=$fileVersion"
     if ($LASTEXITCODE) { throw "Build failed for $platform" }
 }
 & "$repo/tests/Test-ApplicationManifest.ps1" -MtPath $mt.FullName -Configurations Release
@@ -26,6 +35,12 @@ $checksums = foreach ($platform in 'x64','Win32') {
     $suffix = if ($platform -eq 'x64') { '64' } else { '' }
     $bin = "$repo/Bz/bin/$platform/Release"
     $name = "Bz-$Version-$platform"
+    foreach ($file in "Bz$suffix.exe","BZres_us$suffix.dll") {
+        $info = (Get-Item -LiteralPath "$bin/$file").VersionInfo
+        if ($fileVersion -and ($info.FileVersion -ne $fileVersion -or $info.FileVersionRaw -ne $fileVersion)) {
+            throw "$file has version $($info.FileVersion) instead of $fileVersion"
+        }
+    }
     $stage = (New-Item -ItemType Directory -Path "$repo/Bz/obj/package-$([guid]::NewGuid())").FullName
     $app = (New-Item -ItemType Directory -Path "$stage/$name").FullName
     $licenses = (New-Item -ItemType Directory -Path "$app/licenses").FullName
