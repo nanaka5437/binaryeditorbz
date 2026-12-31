@@ -592,8 +592,11 @@ public:
     WINDOWPLACEMENT wndpl = { sizeof(WINDOWPLACEMENT) };
     if(GetWindowPlacement(&wndpl))
     {
-      options.ptFrame.x = wndpl.rcNormalPosition.left;
-      options.ptFrame.y = wndpl.rcNormalPosition.top;
+      if(g_bFirstInstance)
+      {
+        options.ptFrame.x = wndpl.rcNormalPosition.left;
+        options.ptFrame.y = wndpl.rcNormalPosition.top;
+      }
       options.nCmdShow = wndpl.showCmd;
     }
     options.barState = /*m_wndToolBar.IsWindowVisible()*/1 * BARSTATE_TOOL | /*m_wndStatusBar.IsWindowVisible()*/1 * BARSTATE_STATUS
