@@ -145,8 +145,7 @@ void CMainFrame::OnFileOpen(UINT /*uNotifyCode*/, int /*nID*/, CWindow /*wndCtl*
   if(pBZView)
   {
     CBZDoc2 *pDoc = pBZView->GetBZDoc();
-    if(pDoc)pDoc->OnFileOpen(NULL, m_hWnd);
-    pBZView->Update();
+    if(pDoc && pDoc->OnFileOpen(NULL, m_hWnd))pBZView->Update();
   }
   UpdateFrameTitle();
 }
@@ -442,8 +441,7 @@ void CMainFrame::OnFileRecent(UINT uNotifyCode, int nID, CWindow wndCtl)
       if(pBZView)
       {
         CBZDoc2 *pDoc = pBZView->GetBZDoc();
-        if(pDoc)pDoc->OnFileOpen(path, m_hWnd);
-        pBZView->Update();
+        if(pDoc && pDoc->OnFileOpen(path, m_hWnd))pBZView->Update();
       }
       UpdateFrameTitle();
     } else m_recent.RemoveFromList(nID);
