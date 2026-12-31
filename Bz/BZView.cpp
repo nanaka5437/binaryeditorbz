@@ -1222,6 +1222,8 @@ void CBZView::_OnPaint(WTL::CDCHandle dc, LPRECT lpUpdateRect, BOOL bPrint)
 										if(++i < 16) ofs++;
 									}
 								}
+							} else if(c >= 0xF0) {	// U+10000.. does not fit in w
+								c = CHAR_NG;
 							} else  {			// U+0800..U+FFFF xxxxyyyy:yyzzzzzz 1110xxxx 10yyyyyy 10zzzzzz 
 								if(dwB<3) c = CHAR_NG;
 								else {
