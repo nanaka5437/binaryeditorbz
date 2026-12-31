@@ -1666,6 +1666,7 @@ int CBZView::GetValue(UINT64 dwOffset, int bytes)
 {
   unsigned char readBuf[4] = {0};
 	int val = 0;
+  if(bytes > sizeof(readBuf)) return 0;	// see GetValue64
   if(!m_pDoc->Read(readBuf, dwOffset, bytes)) return 0;
   LPBYTE lpStart = readBuf;
 	if(dwOffset + bytes > GetFileSize())
