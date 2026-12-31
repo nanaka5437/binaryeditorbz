@@ -383,7 +383,7 @@ OnEditCopyDump_ERR2:
     CBZView* pBroView = GetBrotherView();
     if(pBroView)pBroView->ChangeCharSet(options.charset);
   }
-  void OnStatusInfo(UINT uNotifyCode=0, int nID=0, CWindow wndCtl=NULL) { if((m_nBytes*=2) == 8) m_nBytes = 1; }
+  void OnStatusInfo(UINT uNotifyCode=0, int nID=0, CWindow wndCtl=NULL) { if((m_nBytes*=2) >= 8) m_nBytes = 1; }
   void OnStatusSize(UINT /*uNotifyCode*/=0, int /*nID*/=0, CWindow /*wndCtl*/=NULL) { m_bHexSize = !m_bHexSize; }
   void OnStatusChar(UINT /*uNotifyCode*/=0, int /*nID*/=0, CWindow /*wndCtl*/=NULL)
   {
