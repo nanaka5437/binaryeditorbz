@@ -330,6 +330,7 @@ void CBZView::OnEditUndo(UINT uNotifyCode, int nID, CWindow wndCtl)
       UpdateDocSize();
       Invalidate(FALSE);
       UpdateWindow();
+      RedrawSamefileBrotherView();
     } else {
       ATLASSERT(FALSE);
     }
@@ -344,6 +345,7 @@ void CBZView::OnEditRedo(UINT uNotifyCode, int nID, CWindow wndCtl)
       UpdateDocSize();
       Invalidate(FALSE);
       UpdateWindow();
+      RedrawSamefileBrotherView();
     } else {
       ATLASSERT(FALSE);
     }
@@ -357,6 +359,7 @@ void CBZView::OnEditPaste(UINT uNotifyCode, int nID, CWindow wndCtl)
       UpdateDocSize();
       Invalidate(FALSE);
       UpdateWindow();
+      RedrawSamefileBrotherView();
     }
   }
 void CBZView::OnViewColor(UINT uNotifyCode, int nID, CWindow wndCtl)
@@ -646,6 +649,7 @@ Error:
       CBZView* pView = GetBrotherView();
       if(pView)
       {
+        pView->UpdateDocSize();
         pView->Invalidate(FALSE);
         pView->UpdateWindow();
       }
@@ -1566,6 +1570,10 @@ void CBZView::UpdateDocSize()
   m_dumpx = CalcDUMP_X(lastAddress);
   m_keta = GetKeta(lastAddress);
   m_bClearHeader = TRUE;
+  // An edit in the other view can have made the file shorter.
+  if(m_dwCaret > dwTotal) m_dwCaret = dwTotal;
+  if(m_dwOldCaret > dwTotal) m_dwOldCaret = dwTotal;
+  if(m_dwBlock > dwTotal) m_dwBlock = dwTotal;
 	//Invalidate(FALSE);
 }
 
@@ -1846,8 +1854,10 @@ void CBZView::FillValue(int val)
 	}
 
   m_pDoc->Fill(ucData, m_nBytes, dwStart, dwSize);
+  UpdateDocSize();
 	Invalidate(FALSE);
   UpdateWindow();
+  RedrawSamefileBrotherView();
 }
 
 

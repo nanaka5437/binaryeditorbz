@@ -319,7 +319,7 @@ public:
   void OnJumpCompare(UINT uNotifyCode = 0, int nID = 0, CWindow wndCtl = NULL);
   void OnEditUndo(UINT uNotifyCode, int nID, CWindow wndCtl);
   void OnEditRedo(UINT uNotifyCode, int nID, CWindow wndCtl);
-  void OnEditCut(UINT uNotifyCode, int nID, CWindow wndCtl) { CutOrCopy(EDIT_CUT); }
+  void OnEditCut(UINT uNotifyCode, int nID, CWindow wndCtl) { CutOrCopy(EDIT_CUT); RedrawSamefileBrotherView(); }
   void OnEditCopy(UINT uNotifyCode, int nID, CWindow wndCtl){ CutOrCopy(EDIT_COPY); }
   void OnEditPaste(UINT uNotifyCode, int nID, CWindow wndCtl);
   void OnCharAutoDetect(UINT uNotifyCode, int nID, CWindow wndCtl)
