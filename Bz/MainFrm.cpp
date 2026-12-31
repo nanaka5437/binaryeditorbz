@@ -492,6 +492,8 @@ BOOL CMainFrame::OnIdle()
   // Commands such as New and Open change what the status bar shows without any input to the view.
   CBZView *pBZView = GetActiveBZView();
   if(pBZView && pBZView->IsWindow()) pBZView->UpdateStatusPanes();
+  CBZDoc2 *pDoc = GetActiveBZDoc2();
+  if(pDoc && !pDoc->IsModified() != !m_bTitleModified) UpdateFrameTitle();
   return FALSE;
 }
 
@@ -760,7 +762,8 @@ void CMainFrame::UpdateFrameTitle()
       sPath = PathFindFileName(sPath);//pDoc->GetTitle();
     }
     s += sPath;
-    if(pDoc->IsModified())
+    m_bTitleModified = pDoc->IsModified();
+    if(m_bTitleModified)
       s += " *";
     SetWindowText(s);
   }
