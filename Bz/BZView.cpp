@@ -272,25 +272,22 @@ void CBZView::OnJumpCompare(UINT uNotifyCode, int nID, CWindow wndCtl)
   len--;
   UINT64 dwCurrent0 =         m_dwCaret+1;
   UINT64 dwCurrent1 = pView1->m_dwCaret+1;
-  LPBYTE pData0, pData1;
+  // Both views can show the same document, which has only one cache.
+  const size_t nBlockSize = 512 * 1024;
+  CHeapPtr<BYTE> pData0;
+  pData0.Allocate(nBlockSize);
   do
   {
     //DWORD maxMapSize = min(len, options.dwMaxMapSize);
-    pData0 = m_pDoc->Cache(dwCurrent0);
-    pData1 = pDoc1->Cache(dwCurrent1);
-    if(!pData0 || !pData1)
+    LPBYTE pData1 = pDoc1->Cache(dwCurrent1);
+    size_t nCompare = pData1 ? min(pDoc1->GetRemainCache(dwCurrent1), nBlockSize) : 0;
+    if(nCompare > len) nCompare = (size_t)len;
+    if(!pData0 || nCompare==0 || !m_pDoc->Read(pData0, dwCurrent0, nCompare))
     {//ERR: Mapping failed
       BZDarkMode::MessageBoxDark(m_hWnd, _T("File Mapping Error!"), _T("Error"), MB_OK);
       return;
     }
-    size_t dwRemain0 = m_pDoc->GetRemainCache(dwCurrent0);
-    size_t dwRemain1 = pDoc1->GetRemainCache(dwCurrent1);
-    size_t len32;
-    if(len > SIZE_MAX)len32 = SIZE_MAX;
-    else len32 = (size_t)len;
-    size_t minMapSize = min(min(dwRemain0, dwRemain1), len32); //minmax“à‚Å’¼Úcall‚·‚é‚Æ‰½“x‚àŽÀs‚³‚ê‚é
-    if(minMapSize==0) return;
-    DWORD ofs = MemCompByte2(pData0, pData1, minMapSize);
+    DWORD ofs = MemCompByte2(pData0, pData1, nCompare);
     if(ofs!=0xFFFFffff)
     {	//Data0 != Data1
       ofs--;
@@ -298,9 +295,9 @@ void CBZView::OnJumpCompare(UINT uNotifyCode, int nID, CWindow wndCtl)
       dwCurrent1 += ofs;
       goto founddiff;
     }
-    len -= minMapSize;
-    dwCurrent0 += minMapSize;
-    dwCurrent1 += minMapSize;
+    len -= nCompare;
+    dwCurrent0 += nCompare;
+    dwCurrent1 += nCompare;
   } while(len > 0);
 
   if(dwCurrent0==GetFileSize() && dwCurrent1==pView1->GetFileSize())
