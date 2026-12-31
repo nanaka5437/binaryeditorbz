@@ -621,7 +621,9 @@ void CMainFrame::_OnViewSplit(int nID)
     DWORD dwActive = pCoreData->GetActive();
     DWORD dwDelViewIdx = dwActive==0 ? 1:0;
     CBZView *bzView = pCoreData->GetBZView(dwDelViewIdx);
-    if(!(bzView->AskSave()))return; //Cancel Close
+    CBZDoc2 *pDelDoc = pCoreData->GetBZDoc2(dwDelViewIdx);
+    // A file shown in both views stays open.
+    if((!pDelDoc || pDelDoc->GetSFCRefCount() <= 1) && !bzView->AskSave())return; //Cancel Close
   }
   GetSplitInfo();
   m_nSplitView0 = m_nSplitView;
@@ -669,12 +671,13 @@ LRESULT CMainFrame::OnStatusBarClicked(LPNMHDR pnmh)
 void CMainFrame::OnClose()
 {
   CBZCoreData *pCoreData = CBZCoreData::GetInstance();
-  DWORD cntBzView = pCoreData->GetCountBZView();
-  for(DWORD i=0;i<cntBzView;i++)
+  // Ask for every document before RemoveAllDocs closes them, so that Cancel keeps all of them.
+  DWORD cntDoc = pCoreData->GetCountBZDoc2();
+  for(DWORD i=0;i<cntDoc;i++)
   {
-    CBZView *bzView = pCoreData->GetBZView(i);
-    if(!(bzView->AskSave()))return; //Cancel Close
-    bzView->Invalidate();
+    CBZDoc2 *pDoc = pCoreData->GetBZDoc2(i);
+    if(i > 0 && pDoc->GetSFCRefCount() > 1)continue; // same file as in the first view
+    if(!pDoc->AskSave(m_hWnd))return; //Cancel Close
   }
 
   GetFrameState();
