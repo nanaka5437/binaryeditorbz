@@ -350,6 +350,7 @@ void CBZView::OnEditRedo(UINT uNotifyCode, int nID, CWindow wndCtl)
   }
 void CBZView::OnEditPaste(UINT uNotifyCode, int nID, CWindow wndCtl)
   {
+    m_bEnterVal = FALSE;
     UINT64 dwPaste = m_pDoc->PasteFromClipboard(m_dwCaret, m_bIns);
     if(dwPaste) {
       m_dwOldCaret = m_dwCaret;
@@ -554,6 +555,7 @@ void CBZView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
   ATLTRACE("OnChar 0x%X\n", nChar);
     static UINT preChar = 0;
     UINT64 dwTotal = GetFileSize();
+    BOOL bReplace = FALSE;
 
     if(nChar < ' ' || (!m_bCaretOnChar && nChar >= 256))
       return;
@@ -578,7 +580,7 @@ void CBZView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
         BYTE nVal = 0;
         m_pDoc->Read(&nVal, m_dwCaret, 1);
         nChar |= nVal<<4;
-        m_pDoc->DoUndo();
+        bReplace = !m_pDoc->DoUndo();	// saving can have cleared the history
         dwTotal = GetFileSize();
         m_bEnterVal = FALSE;
       } else
@@ -621,7 +623,7 @@ void CBZView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
       }
       return;
     }
-    BOOL bInsert = m_bIns || (m_dwCaret == dwTotal);
+    BOOL bInsert = !bReplace && (m_bIns || (m_dwCaret == dwTotal));
     if(bInsert)m_pDoc->Insert(&nChar, m_dwCaret, 1);
     else m_pDoc->Write(&nChar, m_dwCaret, 1);
     UpdateDocSize();
@@ -1483,6 +1485,7 @@ UINT64 CBZView::PointToOffset(WTL::CPoint pt)
 //m_dwOldCaret = m_dwCaret;‚µ‚È‚¢‚ÆƒoƒO‚é
 BOOL CBZView::GotoCaret()
 {
+	m_bEnterVal = FALSE;
 	if(DrawCaret()) {
 		if(m_bBlock)
 			Invalidate(FALSE);
@@ -1519,6 +1522,7 @@ void CBZView::OnDoubleClick()	// ### 1.62
 
 void CBZView::MoveCaretTo(UINT64 dwNewCaret)
 {
+  m_bEnterVal = FALSE;
   UINT64 dwTotal = GetFileSize();
 	if(dwNewCaret > dwTotal) {
 		dwNewCaret = dwTotal;
@@ -1824,6 +1828,7 @@ void CBZView::CutOrCopy(CutMode mode)
 
 void CBZView::FillValue(int val)
 {
+  m_bEnterVal = FALSE;
   UINT64 dwStart, dwEnd;
   DWORD dwSize;
 
@@ -1861,6 +1866,7 @@ void CBZView::FillValue(int val)
 
 void CBZView::Activate()
 {
+	if(GetActiveBZView() != this) m_bEnterVal = FALSE;	// the other view can have edited the same file
 	GetMainFrame()->SetActiveView(this);
 	if(GetFocus() != m_hWnd) SetFocus();	// ###1.62
 }
