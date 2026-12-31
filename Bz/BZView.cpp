@@ -470,8 +470,10 @@ void CBZView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
     else		dwNewCaret|=(16-1);
     break;
   case VK_BACK:
-    if(!dwNewCaret) goto Error;
-    if(!m_bBlock) dwNewCaret--;
+    if(!m_bBlock) {
+      if(!dwNewCaret) goto Error;
+      dwNewCaret--;
+    }
   case VK_DELETE:
     if(m_pDoc->IsReadOnly())
       goto Error;
