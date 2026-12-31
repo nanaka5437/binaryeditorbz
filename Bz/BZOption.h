@@ -339,30 +339,17 @@ public:
       WriteFileInt(file, "FontStyle", fFontStyle);
       WriteFileInt(file, "FontSize", nFontSize);
     }
-    if(g_bFirstInstance) {
-      WriteFileInt(file, "FrameLeft", ptFrame.x);
-      WriteFileInt(file, "FrameTop", ptFrame.y);
-    }
+    // The file is written anew, so a value that is left out here is lost.
+    WriteFileInt(file, "FrameLeft", ptFrame.x);
+    WriteFileInt(file, "FrameTop", ptFrame.y);
     WriteFileInt(file, "CmdShow", nCmdShow);
-    switch(nSplitView)
-    {
-    case 0:
-      WriteFileInt(file, "FrameHeight", cyFrame);
-      break;
-    case ID_VIEW_SPLIT_H:
-      WriteFileInt(file, "FrameHeight", cyFrame);
-      WriteFileInt(file, "FrameHeight2", cyFrame2);
-      WriteFileInt(file, "SplitVPos", ySplit);
-      break;
-    case ID_VIEW_SPLIT_V:
-      WriteFileInt(file, "FrameHeight", cyFrame);
-      WriteFileInt(file, "FrameWidth2", cxFrame2);
-      WriteFileInt(file, "SplitHPos", xSplit);
-      break;
-    }
+    WriteFileInt(file, "FrameHeight", cyFrame);
+    WriteFileInt(file, "FrameHeight2", cyFrame2);
+    WriteFileInt(file, "SplitVPos", ySplit);
+    WriteFileInt(file, "FrameWidth2", cxFrame2);
+    WriteFileInt(file, "SplitHPos", xSplit);
     WriteFileInt(file, "StructView", bStructView);
-    if(bStructView || bInspectView)
-      WriteFileInt(file, "SplitStruct", xSplitStruct);
+    WriteFileInt(file, "SplitStruct", xSplitStruct);
     WriteFileInt(file, "ComboHeight", nComboHeight);
     WriteFileInt(file, "Language", bLanguage);
     WriteFileInt(file, "DetectMax", dwDetectMax);
