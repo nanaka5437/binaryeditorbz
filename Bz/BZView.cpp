@@ -1927,7 +1927,7 @@ void CBZView::InitCharMode(UINT64 ofs)
       if(!pC)return;
 			if(*pC < 0x21 || *pC > 0x7E) break;
 		}
-		while(n++ < ofs) {
+		for(; n < ofs; n++) {
       LPBYTE pC = m_pDoc->CacheForce(n, 1);
       ATLASSERT(pC);
       if(!pC)return;
@@ -1942,7 +1942,7 @@ void CBZView::InitCharMode(UINT64 ofs)
       if(!pC)return;
 			if(*pC < 0xA1 || *pC > 0xFE) break;
 		}
-		while(n++ < ofs) {
+		for(; n < ofs; n++) {
       WORD w = 0;
       LPBYTE pC = m_pDoc->CacheForce(n, 1);
       ATLASSERT(pC);
