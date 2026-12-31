@@ -309,13 +309,16 @@ void CBZBmpView2::DoPaint(WTL::CDCHandle dc)
 
   UINT64 bottomVS = ConvYRealSpace2VirtualSpace(rClipOrig.bottom);
   bottomVS = CalcY(bottomVS);
-  if(m_cBmpY64==0)return;
-  if(bottomVS >= m_cBmpY64)bottomVS = m_cBmpY64-1;
-
-  if(topVS > bottomVS)return;
 
   CBZDoc2* pDoc = GetBZDoc2();
   ATLASSERT(pDoc);
+  // Deleting data does not update m_cBmpY64.
+  UINT64 cBmpY64 = min(m_cBmpY64, pDoc->GetDocSize() / (UINT64)(options.nBmpWidth * (options.nBmpColorWidth/8)));
+  if(cBmpY64==0)return;
+  if(bottomVS >= cBmpY64)bottomVS = cBmpY64-1;
+
+  if(topVS > bottomVS)return;
+
   if(!pDoc->IsOpen())return;
 
   int nBmpHeight;
