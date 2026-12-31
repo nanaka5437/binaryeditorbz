@@ -113,6 +113,7 @@ void CBZBmpView2::OnLButtonDown(UINT nFlags, WTL::CPoint point)
 }
 void CBZBmpView2::OnMouseMove(UINT nFlags, WTL::CPoint point)
 {
+  if(!(nFlags & MK_LBUTTON))m_isLButtonDown = false; // released outside of this view
   if(!bEnable)return;
 
   UINT64 yVS = ConvYRealSpace2VirtualSpace(point.y);
