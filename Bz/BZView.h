@@ -688,6 +688,7 @@ public:
 	void	FillValue(int val);
 	void	Activate();
 	void	UpdateStatusInfo();
+	void	UpdateAddressWidth() { UpdateDocSize(); Invalidate(FALSE); }
 	void	DrawToFile(CAtlFile* pFile);	// ###1.63
 	void  DrawToString(CAtlStringA* pStr);
   CBZDoc2* GetBZDoc() { return m_pDoc; }
