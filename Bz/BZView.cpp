@@ -660,8 +660,7 @@ Error:
       CString path;
       ::DragQueryFile(hDropInfo, i, path.GetBuffer(1024+2), 1024);
       path.ReleaseBuffer();
-      if(m_pDoc)m_pDoc->OnFileOpen(path, m_hWnd);
-      Update();
+      if(m_pDoc && m_pDoc->OnFileOpen(path, m_hWnd))Update();
       CMainFrame *pMainFrame = GetMainFrame();
       if(pMainFrame)pMainFrame->UpdateFrameTitle();
     }
