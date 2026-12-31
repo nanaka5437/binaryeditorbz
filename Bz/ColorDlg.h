@@ -203,7 +203,8 @@ public:
 	{
 		int iSel = 	m_listParts.GetCurSel();
 		if(iSel < 0 || iSel >= TCOLOR_COUNT) return;
-		m_colors[iSel][0] = m_cbTextColor.GetSelColor();
+		if(!m_cbTextColor.GetSelColor(m_colors[iSel][0]))
+			m_cbTextColor.SetSelColor(m_colors[iSel][0], colorsDefault[iSel][0]);
 		m_cbTextColor.Invalidate();
 		::InvalidateRect(GetDlgItem(IDC_SAMPLE), NULL, TRUE);
 	}
@@ -212,7 +213,8 @@ public:
 	{
 		int iSel = 	m_listParts.GetCurSel();
 		if(iSel < 0 || iSel >= TCOLOR_COUNT) return;
-		m_colors[iSel][1] = m_cbBackColor.GetSelColor();
+		if(!m_cbBackColor.GetSelColor(m_colors[iSel][1]))
+			m_cbBackColor.SetSelColor(m_colors[iSel][1], colorsDefault[iSel][1]);
 		m_cbBackColor.Invalidate();
 		::InvalidateRect(GetDlgItem(IDC_SAMPLE), NULL, TRUE);
 	}
