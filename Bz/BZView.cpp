@@ -2201,6 +2201,7 @@ CharSet CBZView::DetectCodeType(UINT64 dwStart, DWORD dwMaxSize)//(LPBYTE p, LPB
 	while(dwCurrent < dwStart + dwMaxSize)//(p < pEnd)
 	{
     p = m_pDoc->CacheForce(dwCurrent, 2);
+    if(!p)p = m_pDoc->CacheForce(dwCurrent, 1);	// last byte of the file
     if(!p/* || dwRemain < 2*/)return CTYPE_BINARY;
     size_t dwRemain = m_pDoc->GetRemainCache(dwCurrent);
 		//p = m_pDoc->QueryMapViewTama2(dwCurrent, 2);
@@ -2247,10 +2248,11 @@ CharSet CBZView::DetectCodeType(UINT64 dwStart, DWORD dwMaxSize)//(LPBYTE p, LPB
 		}
 		if((c >= 0x08 && c <= 0x0D) || (c >= 0x20 && c <= 0x7E) || (c >= 0x81 && c <= 0xFC)) {
 			if(_ismbblead(c)) {
+				if(dwRemain < 2) break;
 				c = *p++; dwCurrent++;//c = (BYTE)*p++;
 				if(!_ismbbtrail(c)) {
 					flag &= ~DT_SJIS;
-					if((c == 0 || c == 0xFF) && ((DWORD)p & 1) == 0)
+					if((c == 0 || c == 0xFF) && (dwCurrent & 1) == 0)
 						flag |= DT_UNICODE;
 				}
 				if(c >= 0x80 && c != 0x8E && (c < 0xA1 || c > 0xFE))
@@ -2258,9 +2260,9 @@ CharSet CBZView::DetectCodeType(UINT64 dwStart, DWORD dwMaxSize)//(LPBYTE p, LPB
 			}
 		} else {
 			if(c == 0x1B) {
-				if(*p == '$' || *p == '(') 
+				if(dwRemain >= 2 && (*p == '$' || *p == '('))
 					return CTYPE_JIS;
-			} else if((c == 0 || c == 0xFF) && ((DWORD)p & 1) == 0)
+			} else if((c == 0 || c == 0xFF) && (dwCurrent & 1) == 0)
 				flag |= DT_UNICODE;
 			else if(c < 0x20)
 				return CTYPE_BINARY;
