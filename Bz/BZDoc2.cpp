@@ -1,4 +1,4 @@
-// BZDoc2.cpp : 実装ファイル
+﻿// BZDoc2.cpp : 実装ファイル
 //
 
 #include "stdafx.h"
