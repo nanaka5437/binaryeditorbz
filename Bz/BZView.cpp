@@ -559,6 +559,8 @@ void CBZView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
       return;
     if(m_pDoc->IsReadOnly())
       goto Error;
+    if(m_charset == CTYPE_ASCII && nChar >= 256)
+      goto Error;	// only the low byte would be written
 
     if(m_bCaretOnChar)m_bEnterVal = FALSE;
 
