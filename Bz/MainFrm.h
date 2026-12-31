@@ -459,6 +459,7 @@ public:
     m_bAnalyzerView= FALSE;
     m_nSplitView = m_nSplitView0 = 0;
     m_bDisableStatusInfo = FALSE;
+    m_bTitleModified = FALSE;
 
     m_bPrintPreview = FALSE;
     m_hImgToolbarNormal = NULL;
@@ -497,6 +498,7 @@ public:
 
 public:
 	BOOL m_bDisableStatusInfo;
+	BOOL m_bTitleModified;	// the title shows the mark of a modified file
 protected:
   CTamaSplitterWindow *m_pWndSplitter;
 	int m_nPaneWidth;
