@@ -158,8 +158,10 @@ LRESULT CBZFormView::OnDblclkListMember(LPNMHDR pnmh)
       int iItem = m_listTag.GetCurSel();
       //m_pView->m_dwCaret = m_pView->m_dwStructTag + m_tag[iTag].m_len;
       m_pView->MoveCaretTo(m_pView->m_dwStructTag + m_tag[m_iTag].m_len);
-      if(m_listTag.GetCount() > 1 && m_nTagSelect != -1) {
+      if(m_nTagSelect != -1 && iItem + 1 < m_listTag.GetCount()) {
         m_listTag.SetCurSel(iItem + 1);
+        // The tree must not be rebuilt while it is sending this notification.
+        PostMessage(WM_COMMAND, MAKEWPARAM(IDC_LIST_TAG, LBN_SELCHANGE), (LPARAM)m_listTag.m_hWnd);
       }
       m_pView->m_dwStructTag = m_pView->m_dwCaret;
       m_pView->m_dwStruct = m_pView->m_dwCaret + m_tag[m_iTag].m_len;
@@ -181,9 +183,8 @@ LRESULT CBZFormView::OnMemberSelChanged(LPNMHDR pnmh)
     if(!hItem)return 0;
 
     //if( == (LVIS_FOCUSED | LVIS_SELECTED)) {
-      int iTag = m_listTag.GetItemData(m_listTag.GetCurSel());
-      if(iTag >= 0) {	// ### 1.62
-        CAtlArray<CStructMember>& mems = m_tag[iTag].m_member;
+      if(IsValidiTag()) {	// ### 1.62
+        CAtlArray<CStructMember>& mems = m_tag[m_iTag].m_member;
         LPARAM lp = pnmtv->itemNew.lParam;
         if(lp >= mems.GetCount())return 0;
         CStructMember& m = mems[lp];
