@@ -1246,7 +1246,7 @@ void CBZView::_OnPaint(WTL::CDCHandle dc, LPRECT lpUpdateRect, BOOL bPrint)
 					}
 					break;
 				case CTYPE_EBCDIC:	// ### 1.63
-					if(m_pEbcDic == NULL || c < EBCDIC_BASE)
+					if(!LoadEbcDicTable() || c < EBCDIC_BASE)
 						c = CHAR_NG;
 					else
 						c = *(m_pEbcDic + ((BYTE)c - EBCDIC_BASE));
@@ -2310,7 +2310,7 @@ BOOL CBZView::LoadEbcDicTable()
 
 UCHAR CBZView::ConvertEbcDic(UCHAR c)
 {
-	if(m_pEbcDic) {
+	if(LoadEbcDicTable()) {
 		LPSTR p = strchr(m_pEbcDic, c);
 		if(p)
 			return p - m_pEbcDic + EBCDIC_BASE;
