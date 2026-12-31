@@ -168,7 +168,8 @@ public:
 		}
 	}
 
-	COLORREF GetSelColor()
+	// Returns FALSE when the color dialog was canceled.
+	BOOL GetSelColor(COLORREF& rgb)
 	{
 		int iSel = GetCurSel();
 		if(m_bOther && iSel == MAX_COLORS) {
@@ -184,14 +185,14 @@ public:
 			cc.lpCustColors = s_custColors;
 			cc.rgbResult = m_rgbOther;
 			cc.Flags = CC_FULLOPEN | CC_RGBINIT;
-			if(BZDarkMode::ChooseColorDark(&cc)) {
-				m_rgbOther = cc.rgbResult;
-				Invalidate();
-			}
-			return m_rgbOther;
+			if(!BZDarkMode::ChooseColorDark(&cc)) return FALSE;
+			rgb = m_rgbOther = cc.rgbResult;
+			Invalidate();
+			return TRUE;
 		}
-		if(iSel == MAX_COLORS + m_bOther) return m_rgbAuto;
-		if(iSel < 0 || iSel >= MAX_COLORS) return RGB(0, 0, 0);
-		return colors[iSel];
+		if(iSel == MAX_COLORS + m_bOther) rgb = m_rgbAuto;
+		else if(iSel < 0 || iSel >= MAX_COLORS) rgb = RGB(0, 0, 0);
+		else rgb = colors[iSel];
+		return TRUE;
 	}
 };
