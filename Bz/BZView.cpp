@@ -1340,8 +1340,9 @@ void CBZView::PutUnicodeChar(WORD w)
 void CBZView::DrawHeader2File()
 {
 	if(IsToFile() && !options.sDumpHeader.IsEmpty()) {
-    if(m_pFile)m_pFile->Write(options.sDumpHeader, options.sDumpHeader.GetLength());
-    if(m_pStr)*m_pStr += options.sDumpHeader;
+    CStringA sHeader(options.sDumpHeader);
+    if(m_pFile)m_pFile->Write((LPCSTR)sHeader, sHeader.GetLength());
+    if(m_pStr)*m_pStr += sHeader;
 	}
 }
 
