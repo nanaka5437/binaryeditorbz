@@ -691,8 +691,7 @@ void CMainFrame::OnClose()
 void CMainFrame::UpdateInspectViewChecks()
 {
   CBZCoreData *pCoreData = CBZCoreData::GetInstance();
-  DWORD dwBZViews = pCoreData->GetCountBZView();
-  if(m_bInspectView && dwBZViews >= 2)
+  if(m_bInspectView)
   {
     CBZInspectView *pInsView0 = dynamic_cast<CBZInspectView*>(pCoreData->GetSubView(0));
     if(pInsView0)
