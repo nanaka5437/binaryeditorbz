@@ -467,6 +467,7 @@ public:
   void OnLButtonDown(UINT nFlags, WTL::CPoint point)
   {
     Activate();
+    BOOL bBlock = m_bBlock;
     if(m_bBlock) {
       m_bBlock = FALSE;
       Invalidate(FALSE);
@@ -474,13 +475,14 @@ public:
     BOOL bOnChar = m_bCaretOnChar;
     UINT64 ofs = PointToOffset(point);
     if(ofs != _UI64_MAX) {
+      if(nFlags & MK_SHIFT) {
+        if(!bBlock) m_dwBlock = m_dwCaret;	// nothing was selected, so extend from the caret
+        m_bBlock = m_dwBlock != ofs;
+        Invalidate(FALSE);
+      } else
+        m_dwBlock = ofs;
       if(m_dwCaret != ofs || bOnChar != m_bCaretOnChar) {
         m_dwOldCaret = m_dwCaret;
-        if(nFlags & MK_SHIFT) {
-          m_bBlock = TRUE;
-          Invalidate(FALSE);
-        } else
-          m_dwBlock = ofs;
         m_dwCaret = ofs;
         DrawCaret();
       }
