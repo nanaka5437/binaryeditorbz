@@ -467,6 +467,10 @@ void CMainFrame::OnToolsSetting(UINT uNotifyCode, int nID, CWindow wndCtl)
   }
   if(bQWordAddr != options.bQWordAddr)
   {
+    CBZCoreData *pCoreData = CBZCoreData::GetInstance();
+    for(DWORD i=0; i<pCoreData->GetCountBZView(); i++)
+      pCoreData->GetBZView(i)->UpdateAddressWidth();
+    ResetWindowWidth();
     RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
   }
   if(bClearUndoRedoWhenSave != options.bClearUndoRedoWhenSave || nUndoMemoryLimit != options.nUndoMemoryLimit)
