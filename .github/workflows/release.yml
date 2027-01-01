@@ -41,7 +41,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  draft:
+  release:
     if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     needs: build
     runs-on: ubuntu-latest
@@ -53,7 +53,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.build.outputs.artifact }}
           merge-multiple: true
-      - name: Verify packages and create a draft for the existing tag
+      - name: Verify packages and create a release for the existing tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -63,6 +63,6 @@ jobs:
             echo "::error::A release already exists for this tag."
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Bz $GITHUB_REF_NAME" --generate-notes \
             Bz-*.zip SHA256SUMS.txt
